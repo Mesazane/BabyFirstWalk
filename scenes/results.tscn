@@ -1,0 +1,188 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/results.gd" id="1_res"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_polaroid"]
+content_margin_left = 30.0
+content_margin_top = 26.0
+content_margin_right = 30.0
+content_margin_bottom = 26.0
+bg_color = Color(1, 0.996078, 0.980392, 1)
+border_width_left = 5
+border_width_top = 5
+border_width_right = 5
+border_width_bottom = 5
+border_color = Color(0.290196, 0.203922, 0.156863, 1)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+
+[node name="ResultsScreen" type="Control" unique_id=1682460414]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_res")
+
+[node name="Bg" type="ColorRect" parent="." unique_id=1513372167]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.972549, 0.85098, 0.658824, 1)
+
+[node name="PolaroidCard" type="PanelContainer" parent="." unique_id=1573651350]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -360.0
+offset_top = -255.0
+offset_right = 360.0
+offset_bottom = 255.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_polaroid")
+
+[node name="VBox" type="VBoxContainer" parent="PolaroidCard" unique_id=401313645]
+layout_mode = 2
+theme_override_constants/separation = 16
+alignment = 1
+
+[node name="PhotoFrame" type="ColorRect" parent="PolaroidCard/VBox" unique_id=1216478436]
+custom_minimum_size = Vector2(0, 170)
+layout_mode = 2
+color = Color(0.803922, 0.921569, 0.752941, 1)
+
+[node name="PhotoCaption" type="Label" parent="PolaroidCard/VBox/PhotoFrame" unique_id=428138020]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_colors/font_color = Color(0.290196, 0.203922, 0.156863, 1)
+theme_override_font_sizes/font_size = 22
+text = "♥  First Steps Polaroid  ♥"
+horizontal_alignment = 1
+
+[node name="HugArt" type="Node2D" parent="PolaroidCard/VBox/PhotoFrame" unique_id=1706768153]
+position = Vector2(325, 150)
+
+[node name="Mama" type="Polygon2D" parent="PolaroidCard/VBox/PhotoFrame/HugArt" unique_id=848437346]
+color = Color(0.9098039, 0.34117648, 0.3529412, 1)
+polygon = PackedVector2Array(-55, -80, -23, -80, -23, -10, -55, -10)
+
+[node name="Outline" type="Line2D" parent="PolaroidCard/VBox/PhotoFrame/HugArt/Mama" unique_id=2087859988]
+points = PackedVector2Array(-55, -80, -23, -80, -23, -10, -55, -10)
+closed = true
+width = 3.0
+default_color = Color(0.2901961, 0.20392157, 0.15686275, 1)
+joint_mode = 2
+
+[node name="MamaHead" type="Polygon2D" parent="PolaroidCard/VBox/PhotoFrame/HugArt" unique_id=515993936]
+color = Color(0.9647059, 0.7882353, 0.65882355, 1)
+polygon = PackedVector2Array(-21, -98, -22.78256, -90.190094, -27.777184, -83.92703, -34.99462, -80.451294, -43.00538, -80.451294, -50.222816, -83.92703, -55.217438, -90.190094, -57, -98, -55.217438, -105.809906, -50.222816, -112.07297, -43.00538, -115.548706, -34.99462, -115.548706, -27.777184, -112.07297, -22.78256, -105.809906)
+
+[node name="Outline" type="Line2D" parent="PolaroidCard/VBox/PhotoFrame/HugArt/MamaHead" unique_id=609087400]
+points = PackedVector2Array(-21, -98, -22.78256, -90.190094, -27.777184, -83.92703, -34.99462, -80.451294, -43.00538, -80.451294, -50.222816, -83.92703, -55.217438, -90.190094, -57, -98, -55.217438, -105.809906, -50.222816, -112.07297, -43.00538, -115.548706, -34.99462, -115.548706, -27.777184, -112.07297, -22.78256, -105.809906)
+closed = true
+width = 2.5
+default_color = Color(0.2901961, 0.20392157, 0.15686275, 1)
+joint_mode = 2
+
+[node name="Papa" type="Polygon2D" parent="PolaroidCard/VBox/PhotoFrame/HugArt" unique_id=1438917079]
+color = Color(0.43137255, 0.75686276, 0.89411765, 1)
+polygon = PackedVector2Array(25, -88, 59, -88, 59, -10, 25, -10)
+
+[node name="Outline" type="Line2D" parent="PolaroidCard/VBox/PhotoFrame/HugArt/Papa" unique_id=80251160]
+points = PackedVector2Array(25, -88, 59, -88, 59, -10, 25, -10)
+closed = true
+width = 3.0
+default_color = Color(0.2901961, 0.20392157, 0.15686275, 1)
+joint_mode = 2
+
+[node name="PapaHead" type="Polygon2D" parent="PolaroidCard/VBox/PhotoFrame/HugArt" unique_id=1967778981]
+color = Color(0.9647059, 0.7882353, 0.65882355, 1)
+polygon = PackedVector2Array(61, -106, 59.11841, -97.75621, 53.846306, -91.1452, 46.227898, -87.47637, 37.772102, -87.47637, 30.153694, -91.1452, 24.881592, -97.75621, 23, -106, 24.881592, -114.24379, 30.153694, -120.8548, 37.772102, -124.52363, 46.227898, -124.52363, 53.846306, -120.8548, 59.11841, -114.24379)
+
+[node name="Outline" type="Line2D" parent="PolaroidCard/VBox/PhotoFrame/HugArt/PapaHead" unique_id=209808744]
+points = PackedVector2Array(61, -106, 59.11841, -97.75621, 53.846306, -91.1452, 46.227898, -87.47637, 37.772102, -87.47637, 30.153694, -91.1452, 24.881592, -97.75621, 23, -106, 24.881592, -114.24379, 30.153694, -120.8548, 37.772102, -124.52363, 46.227898, -124.52363, 53.846306, -120.8548, 59.11841, -114.24379)
+closed = true
+width = 2.5
+default_color = Color(0.2901961, 0.20392157, 0.15686275, 1)
+joint_mode = 2
+
+[node name="Bean" type="Polygon2D" parent="PolaroidCard/VBox/PhotoFrame/HugArt" unique_id=1383703637]
+color = Color(0.56078434, 0.8392157, 0.7607843, 1)
+polygon = PackedVector2Array(18, -34, 16.21744, -24.454557, 11.222816, -16.799707, 4.005377, -12.551586, -4.005377, -12.551586, -11.222816, -16.799707, -16.21744, -24.454557, -18, -34, -16.21744, -43.54544, -11.222816, -51.200294, -4.005377, -55.448414, 4.005377, -55.448414, 11.222816, -51.200294, 16.21744, -43.54544)
+
+[node name="Outline" type="Line2D" parent="PolaroidCard/VBox/PhotoFrame/HugArt/Bean" unique_id=1702306250]
+points = PackedVector2Array(18, -34, 16.21744, -24.454557, 11.222816, -16.799707, 4.005377, -12.551586, -4.005377, -12.551586, -11.222816, -16.799707, -16.21744, -24.454557, -18, -34, -16.21744, -43.54544, -11.222816, -51.200294, -4.005377, -55.448414, 4.005377, -55.448414, 11.222816, -51.200294, 16.21744, -43.54544)
+closed = true
+width = 2.5
+default_color = Color(0.2901961, 0.20392157, 0.15686275, 1)
+joint_mode = 2
+
+[node name="BeanHead" type="Polygon2D" parent="PolaroidCard/VBox/PhotoFrame/HugArt" unique_id=1981624235]
+color = Color(0.9647059, 0.7882353, 0.65882355, 1)
+polygon = PackedVector2Array(15, -64, 13.514533, -57.491745, 9.352347, -52.27253, 3.337814, -49.376083, -3.337814, -49.376083, -9.352347, -52.27253, -13.514533, -57.491745, -15, -64, -13.514533, -70.508255, -9.352347, -75.72747, -3.337814, -78.62392, 3.337814, -78.62392, 9.352347, -75.72747, 13.514533, -70.508255)
+
+[node name="Outline" type="Line2D" parent="PolaroidCard/VBox/PhotoFrame/HugArt/BeanHead" unique_id=793785611]
+points = PackedVector2Array(15, -64, 13.514533, -57.491745, 9.352347, -52.27253, 3.337814, -49.376083, -3.337814, -49.376083, -9.352347, -52.27253, -13.514533, -57.491745, -15, -64, -13.514533, -70.508255, -9.352347, -75.72747, -3.337814, -78.62392, 3.337814, -78.62392, 9.352347, -75.72747, 13.514533, -70.508255)
+closed = true
+width = 2.5
+default_color = Color(0.2901961, 0.20392157, 0.15686275, 1)
+joint_mode = 2
+
+[node name="Heart" type="Polygon2D" parent="PolaroidCard/VBox/PhotoFrame/HugArt" unique_id=550475503]
+position = Vector2(0, -96)
+color = Color(0.9098039, 0.34117648, 0.3529412, 1)
+polygon = PackedVector2Array(0, -4, 6, -10, 11, -4, 0, 8, -11, -4, -6, -10)
+
+[node name="StarsLabel" type="Label" parent="PolaroidCard/VBox" unique_id=1274186569]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.960784, 0.784314, 0.298039, 1)
+theme_override_colors/font_outline_color = Color(0.290196, 0.203922, 0.156863, 1)
+theme_override_constants/outline_size = 5
+theme_override_font_sizes/font_size = 48
+text = "★ ★ ★"
+horizontal_alignment = 1
+
+[node name="ReactionLabel" type="Label" parent="PolaroidCard/VBox" unique_id=1759528022]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.290196, 0.203922, 0.156863, 1)
+theme_override_font_sizes/font_size = 28
+text = "\"You made it to our arms!\""
+horizontal_alignment = 1
+
+[node name="StatsLabel" type="Label" parent="PolaroidCard/VBox" unique_id=1603674512]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.290196, 0.203922, 0.156863, 1)
+theme_override_font_sizes/font_size = 22
+text = "Time 0:00.0  ·  Falls 0  ·  Bonks 0  ·  Milk 0  ·  Retries 0"
+horizontal_alignment = 1
+
+[node name="Buttons" type="HBoxContainer" parent="PolaroidCard/VBox" unique_id=344312638]
+layout_mode = 2
+theme_override_constants/separation = 24
+alignment = 1
+
+[node name="PlayAgainButton" type="Button" parent="PolaroidCard/VBox/Buttons" unique_id=177868428]
+custom_minimum_size = Vector2(210, 56)
+layout_mode = 2
+theme_override_font_sizes/font_size = 26
+text = "Play Again"
+
+[node name="TitleButton" type="Button" parent="PolaroidCard/VBox/Buttons" unique_id=1105761438]
+custom_minimum_size = Vector2(210, 56)
+layout_mode = 2
+theme_override_font_sizes/font_size = 26
+text = "Quit to Title"

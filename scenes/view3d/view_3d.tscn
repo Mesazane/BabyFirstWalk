@@ -1,0 +1,30 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/view3d/view_3d.gd" id="1_view3d"]
+[ext_resource type="Script" path="res://scripts/view3d/chase_camera_3d.gd" id="2_cam3d"]
+
+[sub_resource type="Environment" id="Environment_view3d"]
+background_mode = 1
+background_color = Color(0.953, 0.902, 0.816, 1)
+ambient_light_source = 2
+ambient_light_color = Color(1, 0.957, 0.878, 1)
+ambient_light_energy = 0.65
+
+[node name="View3D" type="Node3D"]
+script = ExtResource("1_view3d")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_view3d")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.866, -0.4096, 0.2868, 0, 0.5736, 0.8192, -0.5, -0.7094, 0.4967, 0, 6, 0)
+shadow_enabled = true
+
+[node name="ChaseCamera3D" type="Camera3D" parent="."]
+transform = Transform3D(0.766, 0, 0.6428, 0.4545, 0.7071, -0.5417, -0.4545, 0.7071, 0.5417, -2.5, 3.6, 2.1)
+fov = 55.0
+script = ExtResource("2_cam3d")
+
+[node name="Rooms" type="Node3D" parent="."]
+
+[node name="Actors" type="Node3D" parent="."]

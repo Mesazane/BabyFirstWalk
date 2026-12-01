@@ -1,0 +1,26 @@
+[gd_scene format=3 uid="uid://cwdf7hx8puhs6"]
+
+[ext_resource type="Script" uid="uid://b4fonw6c0cdtk" path="res://scripts/main.gd" id="1_main"]
+[ext_resource type="PackedScene" path="res://scenes/title.tscn" id="2_choun"]
+[ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="2_hud"]
+[ext_resource type="PackedScene" path="res://scenes/ui/touch_controls.tscn" id="3_tc"]
+[ext_resource type="PackedScene" path="res://scenes/pause_menu.tscn" id="4_pm"]
+[ext_resource type="PackedScene" path="res://scenes/ui/debug_overlay.tscn" id="5_dbg"]
+
+[node name="Main" type="Node" unique_id=940380144]
+script = ExtResource("1_main")
+
+[node name="ScreenHost" type="Node" parent="." unique_id=1480270828]
+
+[node name="TitleScreen" parent="ScreenHost" unique_id=576230588 instance=ExtResource("2_choun")]
+
+[node name="HudOverlay" parent="." unique_id=1940943680 instance=ExtResource("2_hud")]
+visible = false
+
+[node name="TouchControls" parent="." unique_id=941016621 instance=ExtResource("3_tc")]
+visible = false
+
+[node name="PauseMenu" parent="." unique_id=968044454 instance=ExtResource("4_pm")]
+visible = false
+
+[node name="DebugOverlay" parent="." unique_id=1814174359 instance=ExtResource("5_dbg")]

@@ -1,0 +1,78 @@
+# ── Godot 4 ───────────────────────────────────────────────
+# Editor cache. Also holds export_credentials.cfg (keystore/signing passwords).
+.godot/
+/android/
+*.translation
+*.tmp
+
+# Export output
+build/
+*.apk
+*.aab
+*.ipa
+*.pck
+*.zip
+
+# ── Secrets & signing ─────────────────────────────────────
+.env
+.env.*
+!.env.example
+*.keystore
+*.jks
+*.p12
+*.pfx
+*.pem
+*.key
+*.mobileprovision
+*.cer
+export_credentials.cfg
+credentials*.json
+secrets*.json
+service-account*.json
+
+# ── Local tooling (per-machine, may contain tokens/ports) ─
+.beckett/
+.claude/settings.local.json
+.claude/*.local.*
+.mcp.local.json
+
+# ── Python (tools/) ───────────────────────────────────────
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# ── OS / editor junk ──────────────────────────────────────
+.DS_Store
+Thumbs.db
+*~
+*.swp
+.vscode/
+.idea/
+
+# ── AI Agents & LLMs ──────────────────────────────────────
+.agents/
+AGENTS.md
+agents.md
+.mcp.json
+.claude/
+CLAUDE.md
+CLAUDE.local.md
+.gemini/
+GEMINI.md
+.antigravity/
+.cursor/
+.cursorrules
+.cursorignore
+.windsurf/
+.windsurfrules
+.codex/
+.copilot/
+.github/copilot-instructions.md
+.aider*
+.clinerules
+.cline/
+.roo/
+.kilocode/
+.opencode/
+opencode.json

@@ -1,0 +1,204 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/touch_controls.gd" id="1_8dnwg"]
+[ext_resource type="Script" path="res://scripts/ui/touch_pad.gd" id="2_l8g55"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_nk8ty"]
+bg_color = Color(0.972549, 0.8509804, 0.65882355, 0.86)
+border_width_left = 4
+border_width_top = 4
+border_width_right = 4
+border_width_bottom = 4
+border_color = Color(0.2901961, 0.20392157, 0.15686275, 1)
+corner_radius_top_left = 22
+corner_radius_top_right = 22
+corner_radius_bottom_right = 22
+corner_radius_bottom_left = 22
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_sayjt"]
+bg_color = Color(0.972549, 0.8509804, 0.65882355, 0.86)
+border_width_left = 4
+border_width_top = 4
+border_width_right = 4
+border_width_bottom = 4
+border_color = Color(0.2901961, 0.20392157, 0.15686275, 1)
+corner_radius_top_left = 22
+corner_radius_top_right = 22
+corner_radius_bottom_right = 22
+corner_radius_bottom_left = 22
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_vs7rr"]
+bg_color = Color(0.7882353, 0.7137255, 0.89411765, 0.86)
+border_width_left = 4
+border_width_top = 4
+border_width_right = 4
+border_width_bottom = 4
+border_color = Color(0.2901961, 0.20392157, 0.15686275, 1)
+corner_radius_top_left = 22
+corner_radius_top_right = 22
+corner_radius_bottom_right = 22
+corner_radius_bottom_left = 22
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_0l8t7"]
+bg_color = Color(0.56078434, 0.8392157, 0.7607843, 0.86)
+border_width_left = 4
+border_width_top = 4
+border_width_right = 4
+border_width_bottom = 4
+border_color = Color(0.2901961, 0.20392157, 0.15686275, 1)
+corner_radius_top_left = 22
+corner_radius_top_right = 22
+corner_radius_bottom_right = 22
+corner_radius_bottom_left = 22
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_vlu84"]
+bg_color = Color(0.43137255, 0.75686276, 0.89411765, 0.86)
+border_width_left = 4
+border_width_top = 4
+border_width_right = 4
+border_width_bottom = 4
+border_color = Color(0.2901961, 0.20392157, 0.15686275, 1)
+corner_radius_top_left = 22
+corner_radius_top_right = 22
+corner_radius_bottom_right = 22
+corner_radius_bottom_left = 22
+
+[node name="TouchControls" type="CanvasLayer" unique_id=6329793]
+layer = 15
+script = ExtResource("1_8dnwg")
+
+[node name="Root" type="Control" parent="." unique_id=2123946918]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="StepPad" type="Control" parent="Root" unique_id=625846011]
+anchors_preset = 0
+offset_left = 28.0
+offset_top = 445.0
+offset_right = 152.0
+offset_bottom = 519.0
+script = ExtResource("2_l8g55")
+action_kind = 2
+
+[node name="Bg" type="Panel" parent="Root/StepPad" unique_id=1454295653]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_nk8ty")
+
+[node name="Title" type="Label" parent="Root/StepPad" unique_id=718089501]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme_override_colors/font_color = Color(0.2901961, 0.20392157, 0.15686275, 1)
+theme_override_font_sizes/font_size = 22
+text = "STEP"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="LeanBackPad" type="Control" parent="Root" unique_id=1117166264]
+anchors_preset = 0
+offset_left = 28.0
+offset_top = 530.0
+offset_right = 152.0
+offset_bottom = 604.0
+script = ExtResource("2_l8g55")
+action_kind = 3
+
+[node name="Bg" type="Panel" parent="Root/LeanBackPad" unique_id=1870667520]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_sayjt")
+
+[node name="Title" type="Label" parent="Root/LeanBackPad" unique_id=698249805]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme_override_colors/font_color = Color(0.2901961, 0.20392157, 0.15686275, 1)
+theme_override_font_sizes/font_size = 22
+text = "LEAN BACK"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="BracePad" type="Control" parent="Root" unique_id=1447374977]
+anchors_preset = 0
+offset_left = 28.0
+offset_top = 616.0
+offset_right = 188.0
+offset_bottom = 692.0
+script = ExtResource("2_l8g55")
+action_kind = 4
+
+[node name="Bg" type="Panel" parent="Root/BracePad" unique_id=258435269]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_vs7rr")
+
+[node name="Title" type="Label" parent="Root/BracePad" unique_id=83243934]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme_override_colors/font_color = Color(0.2901961, 0.20392157, 0.15686275, 1)
+theme_override_font_sizes/font_size = 22
+text = "BRACE"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="MoveLeftPad" type="Control" parent="Root" unique_id=1247377517]
+anchors_preset = 0
+offset_left = 936.0
+offset_top = 540.0
+offset_right = 1086.0
+offset_bottom = 690.0
+script = ExtResource("2_l8g55")
+
+[node name="Bg" type="Panel" parent="Root/MoveLeftPad" unique_id=1765739137]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_0l8t7")
+
+[node name="Title" type="Label" parent="Root/MoveLeftPad" unique_id=2123218524]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme_override_colors/font_color = Color(0.2901961, 0.20392157, 0.15686275, 1)
+theme_override_font_sizes/font_size = 22
+text = "< LEFT"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="MoveRightPad" type="Control" parent="Root" unique_id=1378006124]
+anchors_preset = 0
+offset_left = 1102.0
+offset_top = 540.0
+offset_right = 1252.0
+offset_bottom = 690.0
+script = ExtResource("2_l8g55")
+action_kind = 1
+
+[node name="Bg" type="Panel" parent="Root/MoveRightPad" unique_id=561739616]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_vlu84")
+
+[node name="Title" type="Label" parent="Root/MoveRightPad" unique_id=1925320476]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme_override_colors/font_color = Color(0.2901961, 0.20392157, 0.15686275, 1)
+theme_override_font_sizes/font_size = 22
+text = "RIGHT >"
+horizontal_alignment = 1
+vertical_alignment = 1

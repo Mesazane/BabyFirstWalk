@@ -1,0 +1,166 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/title.gd" id="1_title"]
+[ext_resource type="Script" path="res://scripts/baby/limb_rig.gd" id="2_rig"]
+[ext_resource type="PackedScene" path="res://scenes/view3d/baby_3d.tscn" id="3_baby3d"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_card"]
+content_margin_left = 20.0
+content_margin_top = 14.0
+content_margin_right = 20.0
+content_margin_bottom = 14.0
+bg_color = Color(1, 0.980392, 0.941176, 0.95)
+border_width_left = 4
+border_width_top = 4
+border_width_right = 4
+border_width_bottom = 4
+border_color = Color(0.290196, 0.203922, 0.156863, 1)
+corner_radius_top_left = 18
+corner_radius_top_right = 18
+corner_radius_bottom_right = 18
+corner_radius_bottom_left = 18
+
+[sub_resource type="Environment" id="Environment_bean"]
+background_mode = 1
+background_color = Color(0, 0, 0, 0)
+ambient_light_source = 2
+ambient_light_color = Color(1, 0.956863, 0.878431, 1)
+ambient_light_energy = 0.55
+
+[node name="TitleScreen" type="Control" unique_id=576230588]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_title")
+
+[node name="BgWall" type="ColorRect" parent="." unique_id=603212141]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(1, 0.956863, 0.878431, 1)
+
+[node name="BgFloor" type="ColorRect" parent="." unique_id=1668789563]
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -220.0
+grow_horizontal = 2
+grow_vertical = 0
+color = Color(0.909804, 0.72549, 0.541176, 1)
+
+[node name="BeanPreview" type="SubViewportContainer" parent="." unique_id=341454464]
+layout_mode = 0
+offset_left = 20.0
+offset_top = 470.0
+offset_right = 250.0
+offset_bottom = 700.0
+mouse_filter = 2
+stretch = true
+
+[node name="Viewport" type="SubViewport" parent="BeanPreview" unique_id=341454465]
+own_world_3d = true
+transparent_bg = true
+handle_input_locally = false
+size = Vector2i(230, 230)
+render_target_update_mode = 4
+
+[node name="Env" type="WorldEnvironment" parent="BeanPreview/Viewport" unique_id=341454466]
+environment = SubResource("Environment_bean")
+
+[node name="Sun" type="DirectionalLight3D" parent="BeanPreview/Viewport" unique_id=341454467]
+transform = Transform3D(0.707107, -0.5, 0.5, 0, 0.707107, 0.707107, -0.707107, -0.5, 0.5, 0, 2, 0)
+light_energy = 0.6
+
+[node name="Camera3D" type="Camera3D" parent="BeanPreview/Viewport" unique_id=341454468]
+fov = 40.0
+
+[node name="Baby3D" parent="BeanPreview/Viewport" instance=ExtResource("3_baby3d")]
+
+[node name="Rig" type="Node" parent="BeanPreview" unique_id=1216855238]
+script = ExtResource("2_rig")
+
+[node name="CenterBox" type="VBoxContainer" parent="." unique_id=327498124]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -360.0
+offset_top = -270.0
+offset_right = 360.0
+offset_bottom = 260.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 18
+alignment = 1
+
+[node name="TitleLabel" type="Label" parent="CenterBox" unique_id=418212203]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.560784, 0.839216, 0.760784, 1)
+theme_override_colors/font_outline_color = Color(0.290196, 0.203922, 0.156863, 1)
+theme_override_constants/outline_size = 8
+theme_override_font_sizes/font_size = 64
+text = "Baby First Step"
+horizontal_alignment = 1
+
+[node name="SubtitleLabel" type="Label" parent="CenterBox" unique_id=1602252324]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.290196, 0.203922, 0.156863, 1)
+theme_override_font_sizes/font_size = 26
+text = "Crawl, stand, and wobble to Mama & Papa's arms!"
+horizontal_alignment = 1
+
+[node name="BestTimeLabel" type="Label" parent="CenterBox" unique_id=1911348497]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.85098, 0.447059, 0.415686, 1)
+theme_override_font_sizes/font_size = 22
+text = "Reach Mama & Papa before naptime!"
+horizontal_alignment = 1
+
+[node name="ButtonsRow" type="HBoxContainer" parent="CenterBox" unique_id=476369596]
+layout_mode = 2
+alignment = 1
+
+[node name="PlayButton" type="Button" parent="CenterBox/ButtonsRow" unique_id=2112205771]
+custom_minimum_size = Vector2(300, 68)
+layout_mode = 2
+theme_override_font_sizes/font_size = 30
+text = "Click to Start & Play!"
+
+[node name="OptionsRow" type="HBoxContainer" parent="CenterBox" unique_id=1688816345]
+layout_mode = 2
+theme_override_constants/separation = 24
+alignment = 1
+
+[node name="AssistToggle" type="CheckButton" parent="CenterBox/OptionsRow" unique_id=69100389]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.290196, 0.203922, 0.156863, 1)
+theme_override_font_sizes/font_size = 22
+text = "Assist Mode (1.5x Windows)"
+
+[node name="TouchModeButton" type="Button" parent="CenterBox/OptionsRow" unique_id=738936232]
+custom_minimum_size = Vector2(230, 44)
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "Touch Controls: Auto"
+
+[node name="ControlsCard" type="PanelContainer" parent="CenterBox" unique_id=1643198789]
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_card")
+
+[node name="ControlsText" type="Label" parent="CenterBox/ControlsCard" unique_id=61381456]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.290196, 0.203922, 0.156863, 1)
+theme_override_font_sizes/font_size = 22
+text = "Step: tap [W] / [Up] in rhythm (R1)   |   Lean back: [S] / [Down] (L1)
+Move sideways: [A] / [D] or [Left] / [Right] (stick)   |   Brace: [Space] / (A)"
+horizontal_alignment = 1
