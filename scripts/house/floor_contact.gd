@@ -94,6 +94,7 @@ static func build(root: Node, keep_bones: Array = [], min_cluster_verts: int = M
 			var weights: PackedFloat32Array = arr[Mesh.ARRAY_WEIGHTS]
 			if verts.is_empty() or bones.is_empty():
 				continue
+			@warning_ignore("integer_division")  # whole bones per vertex, on purpose
 			var per: int = bones.size() / verts.size()
 			var bind_bone: PackedInt32Array = []
 			for k in range(mi.skin.get_bind_count()):

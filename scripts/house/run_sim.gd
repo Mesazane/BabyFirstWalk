@@ -189,3 +189,14 @@ func _fall(lean_dir: Vector2) -> void:
 	fallen_t = f("fall_time")
 	speed *= 0.3
 	events.append({"type": "fall", "dir_local": fall_dir_local})
+
+
+## Something knocked Bean over (Mochi the cat, D-030): falls toward `dir_world`. Ignored while down.
+func knock_over(dir_world: Vector2) -> void:
+	if is_fallen():
+		return
+	var d: Vector2 = dir_world.normalized() if dir_world.length() > 0.0001 else -forward()
+	lean = Vector2.ZERO
+	lean_vel = Vector2.ZERO
+	_fall(Vector2(d.dot(forward()), d.dot(right())))
+	events[events.size() - 1]["cause"] = "knock"

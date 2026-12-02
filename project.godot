@@ -24,22 +24,13 @@ buses/default_bus_layout="uid://ba0803vjvscdt"
 EventBus="*res://scripts/core/event_bus.gd"
 GameState="*res://scripts/core/game_state.gd"
 AudioDirector="*res://scripts/audio/audio_director.gd"
-BeckettRuntime="*uid://do68dqybesb7r"
-
-[beckett]
-
-effort_schema=2
-dock_revealed=true
+InputDevice="*res://scripts/core/input_device.gd"
 
 [display]
 
 window/size/viewport_width=1280
 window/size/viewport_height=720
 window/stretch/mode="canvas_items"
-
-[editor_plugins]
-
-enabled=PackedStringArray("res://addons/beckett/plugin.cfg")
 
 [gui]
 

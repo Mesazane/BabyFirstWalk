@@ -17,6 +17,8 @@ const SFX_PATHS: Dictionary = {
 	&"event_tick": "res://assets/audio/event_tick.wav",
 	&"event_complete": "res://assets/audio/event_complete.wav",
 	&"camera_flash": "res://assets/audio/camera_flash.wav",
+	&"cat_meow": "res://assets/audio/cat_meow.wav",
+	&"cat_hiss": "res://assets/audio/cat_hiss.wav",
 }
 
 const PARENT_CALL_PATHS: Array[String] = [

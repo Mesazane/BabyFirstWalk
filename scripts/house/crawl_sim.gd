@@ -30,6 +30,8 @@ var speed_mult: float = 1.0
 var events: Array[Dictionary] = []
 
 var support_outside: float = -1.0  ## >0 when the COM is outside the support polygon
+var pivot_dir: float = 0.0  ## latched turn side while pivoting (D-029): -1 left, +1 right, 0 none
+var _turn_cache: float = 0.0  ## pivot angle of the current step
 var _needs_release: Array[bool] = [false, false, false, false]
 
 
@@ -57,6 +59,8 @@ func reset_pose(p: Vector2, y: float) -> void:
 	tilt = Vector2.ZERO
 	tilt_vel = Vector2.ZERO
 	fallen_t = 0.0
+	pivot_dir = 0.0
+	_turn_cache = 0.0
 
 
 func f(key: String) -> float:
@@ -144,23 +148,69 @@ func limb_lift_height(i: int) -> float:
 	return f("lift_height") * minf(1.0, limb_lift_t[i] / 0.1)
 
 
-## Where a lifted limb reaches for: the aim point clamped to that limb's reach and side.
+## Signed angle (radians) from the body's forward to the aim direction, seen from the pelvis.
+func aim_angle(aim: Vector2) -> float:
+	var d: Vector2 = aim - pos
+	if d.length() < 0.001:
+		return 0.0
+	return wrapf(d.angle() - yaw, -PI, PI)
+
+
+## Signed pivot angle for this aim (0 = no pivot). D-029: when the aim is more than pivot_min_deg off
+## the heading, each lifted limb steps to where it would sit on a body turned by up to pivot_step_deg
+## about a point between hips and shoulders, so a 90 or 180 degree turn is a few crawl cycles instead of
+## a stall (the plain reach clamp keeps hands ahead of the body, which can only crab or back up).
+## Once pivoting it keeps going until within pivot_exit_deg. Near 180 degrees the turn side is latched so it does not flip between left and right.
+func pivot_angle(aim: Vector2) -> float:
+	var a: float = aim_angle(aim)
+	var min_a: float = deg_to_rad(f("pivot_min_deg"))
+	# Hysteresis: start past pivot_min_deg, keep turning until within pivot_exit_deg.
+	var gate: float = min_a if pivot_dir == 0.0 else minf(min_a, deg_to_rad(f("pivot_exit_deg")))
+	if min_a <= 0.0 or absf(a) <= gate:
+		pivot_dir = 0.0
+		return 0.0
+	if pivot_dir == 0.0 or absf(a) < deg_to_rad(f("pivot_latch_deg")):
+		pivot_dir = signf(a) if a != 0.0 else 1.0
+	var mag: float = absf(a) if signf(a) == pivot_dir else TAU - absf(a)
+	return pivot_dir * minf(mag, deg_to_rad(f("pivot_step_deg")))
+
+
+## Pelvis position and yaw of the virtual body turned by `turn` about the pivot point.
+func pivot_frame(turn: float) -> Array:
+	var piv: Vector2 = to_world(Vector2(f("body_len") * f("pivot_fwd_frac"), 0.0))
+	return [piv + (pos - piv).rotated(turn), yaw + turn]
+
+
+## Where a lifted limb reaches for: the aim point clamped to that limb's reach and side, or, while
+## pivoting (D-029), its neutral spot on the turned body. Same reach and side rules either way.
 func limb_target(i: int, aim: Vector2) -> Vector2:
 	var hand: bool = is_hand(i)
-	var centre: Vector2 = neutral_world(i) + forward() * f("hand_fwd_bias" if hand else "knee_fwd_bias")
+	var bias: float = f("hand_fwd_bias" if hand else "knee_fwd_bias")
 	var reach: float = f("hand_reach" if hand else "knee_reach")
+	var centre: Vector2 = neutral_world(i) + forward() * bias
+	var fp: Vector2 = pos
+	var fy: float = yaw
 	var t: Vector2 = aim
+	var turn: float = _turn_cache
+	if turn != 0.0:
+		var fr: Array = pivot_frame(turn)
+		fp = fr[0]
+		fy = fr[1]
+		t = to_world(neutral_offset(i), fp, fy) + Vector2(cos(fy), sin(fy)) * bias * f("pivot_fwd_keep")
 	if t.distance_to(centre) > reach:
 		t = centre + (t - centre).normalized() * reach
-	# Keep each limb on its own side of the body and hands ahead of knees.
-	var loc: Vector2 = to_local(t)
+	# Keep each limb on its own side of the body and hands ahead of knees (in the turned frame).
+	var d: Vector2 = t - fp
+	var fwd := Vector2(cos(fy), sin(fy))
+	var rgt := Vector2(-sin(fy), cos(fy))
+	var loc := Vector2(d.dot(fwd), d.dot(rgt))
 	var s: float = side_sign(i)
 	loc.y = s * maxf(s * loc.y, 0.03)
 	if hand:
 		loc.x = maxf(loc.x, f("body_len") * 0.55)
 	else:
 		loc.x = minf(loc.x, f("body_len") - 0.06)
-	return to_world(loc)
+	return to_world(loc, fp, fy)
 
 
 func step(dt: float, lift: Array, aim: Vector2) -> void:
@@ -170,6 +220,7 @@ func step(dt: float, lift: Array, aim: Vector2) -> void:
 			_recover(lift)
 		return
 	_update_limb_states(lift)
+	_turn_cache = pivot_angle(aim)
 	_move_lifted_limbs(dt, aim)
 	_fit_body(dt)
 	_update_tipping(dt)
@@ -335,3 +386,14 @@ func _recover(lift: Array) -> void:
 	for i in range(LIMB_COUNT):
 		_needs_release[i] = i < lift.size() and bool(lift[i])
 	events.append({"type": "recover"})
+
+
+## Something knocked Bean over (Mochi the cat, D-030): falls away from `dir_world`'s opposite, i.e.
+## in the direction of `dir_world`. Ignored while already down.
+func knock_over(dir_world: Vector2) -> void:
+	if is_fallen():
+		return
+	tilt = Vector2.ZERO
+	tilt_vel = Vector2.ZERO
+	_fall(dir_world)
+	events[events.size() - 1]["cause"] = "knock"

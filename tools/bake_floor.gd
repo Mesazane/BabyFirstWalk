@@ -1,6 +1,6 @@
 extends SceneTree
 ## Bakes data/floor_bake.res (D-027): the house FloorMap (rug heights + colliders for raised geometry)
-## and the FloorContact hulls of Bean and Mama. Re-run after changing rooms, props, doors, walls or
+## and the FloorContact hulls of Bean, Mama and Mochi the cat. Re-run after changing rooms, props, doors, walls or
 ## the floor settings in data/house.json, or the baby / Mama models (tests/house_tests.gd checks it).
 ## Run: godot --headless --path . -s res://tools/bake_floor.gd
 
@@ -23,6 +23,11 @@ func _bake() -> void:
 		var mom: Node3D = (load(mom_path) as PackedScene).instantiate()
 		bake.contacts[mom_path] = FloorContact.build(mom, [], MomNpc.MOM_CLUSTER_VERTS).to_data(mom)
 		mom.free()
+	var cat_path: String = str(((data.get("hazards", {}) as Dictionary).get("cat", {}) as Dictionary).get("model", ""))
+	if ResourceLoader.exists(cat_path):
+		var cat: Node3D = (load(cat_path) as PackedScene).instantiate()
+		bake.contacts[cat_path] = FloorContact.build(cat, [], CatNpc.CLUSTER_VERTS).to_data(cat)
+		cat.free()
 	var err: int = ResourceSaver.save(bake, FloorBake.PATH, ResourceSaver.FLAG_COMPRESS)
 	bean.free()
 	builder.free()

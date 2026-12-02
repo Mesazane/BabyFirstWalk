@@ -23,6 +23,10 @@ var camera: IsoCamera
 var mom: MomNpc
 var hud: HouseHud
 var sun: DirectionalLight3D
+var cat: CatNpc = null  ## Mochi (D-030); null when data has no hazards.cat
+var cat_immune_t: float = 0.0
+var cat_meow_t: float = 0.0
+var milk_nodes: Array[Node3D] = []  ## milk bottles still on the floor (D-030)
 
 var stamina: float = 100.0
 var resting_t: float = 0.0
@@ -35,14 +39,20 @@ var current_room: String = ""
 var collected: Dictionary = {}
 var items: Dictionary = {}  # key -> Node3D
 var aim: Vector2 = Vector2.ZERO
+## Scripted runs (tests/house_capture.gd) set a fixed floor aim here; null = live input.
+var aim_override: Variant = null
+var input := HouseInput.new()
+var call_cooldown_t: float = 0.0
+var mom_reply_t: float = -1.0  ## counts down to Mama's answer after Bean calls (D-029)
+var mom_replies: int = 0
 var _acc: float = 0.0
 var _stride_queue: Array[int] = []
-var _mouse_seen: bool = false
 
 
 func _ready() -> void:
 	data = HouseConfig.data()
 	HouseConfig.bind_input()
+	input.setup(data)
 	if not GameState.run_active:
 		GameState.start_new_run()  # scene played on its own (F6) instead of from the title screen
 	_build_scene()
@@ -91,28 +101,21 @@ func _build_scene() -> void:
 		if gi.has(key):
 			_spawn_item(key, gi[key])
 
+	var cat_cfg: Dictionary = (data.get("hazards", {}) as Dictionary).get("cat", {}) as Dictionary
+	if not cat_cfg.is_empty():
+		cat = CatNpc.new()
+		cat.name = "Mochi"
+		cat.floor_map = builder.floor_map
+		add_child(cat)
+		cat.setup(cat_cfg)
+	_spawn_milk((data.get("pickups", {}) as Dictionary).get("milk", {}) as Dictionary)
+
 	hud = HouseHud.new()
 	add_child(hud)
 
 
 func _build_lighting(l: Dictionary) -> void:
-	sun = DirectionalLight3D.new()
-	var rot: Array = l.get("sun_rot_deg", [-58, 28, 0])
-	sun.rotation_degrees = Vector3(float(rot[0]), float(rot[1]), float(rot[2]))
-	sun.light_energy = float(l.get("sun_energy", 0.75))
-	sun.light_color = Color(str(l.get("sun_color", "#FFFFFF")))
-	sun.shadow_enabled = bool(l.get("shadows", false))
-	add_child(sun)
-	var env := Environment.new()
-	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color(str(l.get("bg_color", "#3B3340")))
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(str(l.get("ambient_color", "#FFF4E0")))
-	env.ambient_light_energy = float(l.get("ambient_energy", 0.55))
-	env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
-	var we := WorldEnvironment.new()
-	we.environment = env
-	add_child(we)
+	sun = HouseBuilder.build_lighting(self, l)
 
 
 func _spawn_item(key: String, it: Dictionary) -> void:
@@ -143,6 +146,21 @@ func _spawn_item(key: String, it: Dictionary) -> void:
 	items[key] = root
 
 
+func _spawn_milk(mcfg: Dictionary) -> void:
+	for it in mcfg.get("items", []):
+		var root := Node3D.new()
+		root.name = "Milk"
+		var m: Node3D = ModelFit.build({"path": str(mcfg.get("model", "")), "height_m": float(mcfg.get("height_m", 0.22))})
+		root.add_child(m)
+		for mi in m.find_children("*", "MeshInstance3D", true, false):
+			(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var p: Vector2 = HouseConfig.room_point(HouseConfig.room(str((it as Dictionary).get("room", ""))), (it as Dictionary).get("pos", [0, 0]))
+		var h: float = builder.floor_map.height_at(p) if builder.floor_map != null else 0.0
+		root.position = Vector3(p.x, h, p.y)
+		add_child(root)
+		milk_nodes.append(root)
+
+
 func _reset_run() -> void:
 	var st: Dictionary = data.get("start", {})
 	var p: Vector2 = HouseConfig.vec2(st.get("pos", [0, 0]))
@@ -151,7 +169,12 @@ func _reset_run() -> void:
 	run.setup(data.get("run", {}), collision, p, yaw)
 	phase = Phase.CRAWL
 	stamina = _stam("max", 100.0)
-	aim = p + Vector2(cos(yaw), sin(yaw)) * 1.5
+	input.reset()
+	call_cooldown_t = 0.0
+	mom_reply_t = -1.0
+	cat_immune_t = 0.0
+	cat_meow_t = 0.0
+	aim = p + Vector2(cos(yaw), sin(yaw)) * float(input.cfg.get("aim_forward_m", 1.5))
 	camera.target_size = float(data["camera"].get("crawl_size_m", 4.2))
 	camera.snap(Vector3(p.x, 0.0, p.y))
 	_set_room(HouseConfig.room_at(p))
@@ -171,7 +194,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 	if event is InputEventMouseMotion:
-		_mouse_seen = true
+		input.note_mouse_motion((event as InputEventMouseMotion).relative)
+	if event.is_action_pressed("call_mom"):
+		call_mom()
+		get_viewport().set_input_as_handled()
+		return
 	if phase == Phase.RUN:
 		if event.is_action_pressed("limb_lk"):
 			_stride_queue.append(RunSim.LEFT)
@@ -179,24 +206,65 @@ func _unhandled_input(event: InputEvent) -> void:
 			_stride_queue.append(RunSim.RIGHT)
 
 
+## Reads controllers / aim keys / mouse and sets `aim` (D-029). Trigger presses become strides.
 func _update_aim() -> void:
-	var stick := Vector2(Input.get_joy_axis(0, JOY_AXIS_LEFT_X), Input.get_joy_axis(0, JOY_AXIS_LEFT_Y))
-	var base: Vector2 = crawl.pos if phase != Phase.RUN else run.pos
-	if stick.length() > 0.3:
-		_mouse_seen = false
-		aim = base + camera.screen_dir_to_floor(stick) * 2.0
-		return
-	if _mouse_seen:
-		var fp: Variant = camera.floor_point(get_viewport().get_mouse_position())
-		if fp != null:
-			aim = fp
+	input.poll()
+	_apply_input()
+
+
+## Everything after input.poll(), split out so tests can input.feed() raw values instead.
+func _apply_input() -> void:
+	for action in input.take_presses():
+		if phase == Phase.RUN:
+			if action == "limb_lk":
+				_stride_queue.append(RunSim.LEFT)
+			elif action == "limb_rk":
+				_stride_queue.append(RunSim.RIGHT)
+	var running: bool = phase >= Phase.RUN
+	var base: Vector2 = run.pos if running else crawl.pos
+	var heading: Vector2 = run.forward() if running else crawl.forward()
+	var mouse_fp: Variant = null
+	if input.source == HouseInput.AimSource.MOUSE:
+		mouse_fp = camera.floor_point(get_viewport().get_mouse_position())
+	aim = input.resolve_aim(base, heading, camera.screen_dir_to_floor, mouse_fp)
+	if aim_override != null:
+		aim = aim_override
+
+
+func limb_held(action: String) -> bool:
+	return Input.is_action_pressed(action) or input.trigger_holds(action)
 
 
 func _crawl_lifts() -> Array:
-	return [
-		Input.is_action_pressed("limb_lh"), Input.is_action_pressed("limb_rh"),
-		Input.is_action_pressed("limb_lk"), Input.is_action_pressed("limb_rk"),
-	]
+	return [limb_held("limb_lh"), limb_held("limb_rh"), limb_held("limb_lk"), limb_held("limb_rk")]
+
+
+## Bean calls Mama (D-029): bubble + giggle now, Mama answers after a beat with a hint for the room
+## Bean is in and a floor arrow pointing the way ("call_mom" in data/house.json).
+func call_mom() -> bool:
+	if phase == Phase.GOAL or call_cooldown_t > 0.0:
+		return false
+	var cm: Dictionary = data.get("call_mom", {})
+	call_cooldown_t = float(cm.get("cooldown_sec", 3.0))
+	mom_reply_t = float(cm.get("reply_delay_sec", 0.95))
+	avatar.show_bubble(str(cm.get("bubble", "Mama?")), float(cm.get("bubble_sec", 0.9)))
+	AudioDirector.play(&"giggle", 1.35, -2.0)
+	return true
+
+
+func _mom_reply() -> void:
+	var cm: Dictionary = data.get("call_mom", {})
+	var hint: Dictionary = (cm.get("hints", {}) as Dictionary).get(current_room, cm.get("default_hint", {})) as Dictionary
+	var text: String = str(hint.get("text", ""))
+	if mom.turned:
+		text = "Mama: \"I see you! Come to Mama!\""
+	var tw: Variant = hint.get("toward", "mom")
+	var target: Vector2 = mom.floor_pos() if (tw is String or mom.turned) else HouseConfig.vec2(tw)
+	var from: Vector2 = crawl.pos if phase <= Phase.STAND else run.pos
+	gizmo.show_hint(from, target, float(cm.get("arrow_sec", 2.4)), float(cm.get("arrow_len_m", 0.9)))
+	AudioDirector.play_parent_voice()
+	hud.show_caption(text, float(cm.get("reply_sec", 2.6)))
+	mom_replies += 1
 
 
 # --- frame ----------------------------------------------------------------------------------------
@@ -247,8 +315,8 @@ func _sim_step(dt: float) -> void:
 					run.stride(side)
 					idle_t = 0.0
 			_stride_queue.clear()
-			var arm_l: bool = Input.is_action_pressed("limb_lh") and not resting
-			var arm_r: bool = Input.is_action_pressed("limb_rh") and not resting
+			var arm_l: bool = limb_held("limb_lh") and not resting
+			var arm_r: bool = limb_held("limb_rh") and not resting
 			run.step(dt, arm_l, arm_r, aim if not resting else run.pos + run.forward())
 			_handle_run_events(cost_mult)
 			_check_living_call(dt)
@@ -256,9 +324,16 @@ func _sim_step(dt: float) -> void:
 		Phase.GOAL:
 			goal_t += dt
 	idle_t += dt
+	call_cooldown_t = maxf(0.0, call_cooldown_t - dt)
+	if mom_reply_t >= 0.0:
+		mom_reply_t -= dt
+		if mom_reply_t < 0.0:
+			_mom_reply()
 	if not resting and idle_t > _stam("regen_delay", 1.1):
 		stamina = minf(_stam("max", 100.0), stamina + _stam("regen_per_sec", 5.0) * dt)
 	_check_items()
+	_check_cat(dt)
+	_check_milk()
 
 
 func _spend(amount: float) -> void:
@@ -266,6 +341,7 @@ func _spend(amount: float) -> void:
 		return
 	stamina = maxf(0.0, stamina - amount)
 	if stamina <= 0.0:
+		EventBus.exhausted.emit()
 		resting_t = _stam("exhausted_rest", 2.8)
 		avatar.set_sleepy(true)
 		AudioDirector.play(&"yawn")
@@ -284,7 +360,8 @@ func _handle_crawl_events(cost_mult: float) -> void:
 				GameState.falls += 1
 				_spend(_stam("fall_cost") * cost_mult)
 				AudioDirector.play(&"fall")
-				hud.show_caption(_fall_caption(e["dir_local"]), 1.6)
+				if not e.has("cause"):  # a knock (the cat) shows its own caption
+					hud.show_caption(_fall_caption(e["dir_local"]), 1.6)
 	crawl.events.clear()
 
 
@@ -302,7 +379,8 @@ func _handle_run_events(cost_mult: float) -> void:
 				GameState.falls += 1
 				_spend(_stam("fall_cost") * cost_mult)
 				AudioDirector.play(&"fall")
-				hud.show_caption(_fall_caption(e["dir_local"]), 1.6)
+				if not e.has("cause"):  # a knock (the cat) shows its own caption
+					hud.show_caption(_fall_caption(e["dir_local"]), 1.6)
 			"bonk":
 				GameState.bonks += 1
 				AudioDirector.play(&"bonk")
@@ -401,6 +479,97 @@ func _check_items() -> void:
 				break
 
 
+## Floor points of Bean's body for touch checks, with the body radius of the current phase.
+func _bean_probes() -> Array[Vector2]:
+	var probes: Array[Vector2] = []
+	if phase == Phase.RUN or phase == Phase.GOAL:
+		probes.append(run.pos)
+	else:
+		probes.append(crawl.pos)
+		probes.append(crawl.chest_point())
+	return probes
+
+
+func _bean_radius() -> float:
+	var key: String = "run" if phase >= Phase.RUN else "crawl"
+	return float((data.get(key, {}) as Dictionary).get("body_radius", 0.15))
+
+
+## Mochi (D-030): patrol, a meow when Bean gets close, and the bump.
+func _check_cat(dt: float) -> void:
+	if cat == null:
+		return
+	cat.sim_step(dt)
+	cat_immune_t = maxf(0.0, cat_immune_t - dt)
+	cat_meow_t = maxf(0.0, cat_meow_t - dt)
+	if phase == Phase.GOAL or phase == Phase.STAND:
+		return
+	var probes: Array[Vector2] = _bean_probes()
+	var near: float = INF
+	var hit_from: Vector2 = Vector2.ZERO
+	for p in probes:
+		var d: float = cat.distance_to(p)
+		if d < near:
+			near = d
+			hit_from = p
+	var cc: Dictionary = cat.cfg
+	if near < float(cc.get("meow_radius_m", 1.6)) and cat_meow_t <= 0.0:
+		cat_meow_t = float(cc.get("meow_cooldown_sec", 4.5))
+		AudioDirector.play(&"cat_meow", randf_range(0.92, 1.12), -3.0)
+	var fallen: bool = run.is_fallen() if phase == Phase.RUN else crawl.is_fallen()
+	if cat_immune_t > 0.0 or fallen:
+		return
+	if near > float(cc.get("hit_radius_m", 0.14)) + _bean_radius():
+		return
+	var away: Vector2 = hit_from - cat.closest_point(hit_from)
+	if away.length() < 0.001:
+		away = Vector2(-cat.heading.y, cat.heading.x)
+	if phase == Phase.RUN:
+		run.knock_over(away)
+	else:
+		crawl.knock_over(away)
+	cat_immune_t = float(cc.get("immune_sec", 3.0))
+	cat.bumped()
+	GameState.cat_bumps += 1
+	_spend(float(cc.get("stamina_cost", 12.0)))
+	AudioDirector.play(&"cat_hiss", 1.0, -2.0)
+	hud.show_caption("%s bumped into Bean! Oof." % str(cc.get("name", "The cat")), 1.8)
+	EventBus.cat_bumped.emit(GameState.cat_bumps)
+
+
+## Milk bottles (D-030): a touch drinks one for energy.
+func _check_milk() -> void:
+	if milk_nodes.is_empty() or phase == Phase.GOAL:
+		return
+	var mcfg: Dictionary = (data.get("pickups", {}) as Dictionary).get("milk", {}) as Dictionary
+	var r: float = float(mcfg.get("radius_m", 0.38))
+	var probes: Array[Vector2] = _bean_probes()
+	if phase == Phase.CRAWL:
+		probes.append(crawl.limb_pos[CrawlSim.LH])
+		probes.append(crawl.limb_pos[CrawlSim.RH])
+	for node in milk_nodes.duplicate():
+		var mp := Vector2(node.position.x, node.position.z)
+		for p in probes:
+			if p.distance_to(mp) < r:
+				_drink_milk(node, float(mcfg.get("stamina", 35.0)))
+				break
+
+
+func _drink_milk(node: Node3D, amount: float) -> void:
+	milk_nodes.erase(node)
+	if resting_t > 0.0:
+		resting_t = 0.0
+		avatar.set_sleepy(false)
+	stamina = minf(_stam("max", 100.0), stamina + amount)
+	GameState.milk += 1
+	AudioDirector.play(&"milk")
+	hud.show_caption("Milk! +%d energy" % int(amount), 1.6)
+	var tw := create_tween()
+	tw.tween_property(node, "position:y", node.position.y + 0.5, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_property(node, "scale", Vector3.ONE * 0.01, 0.35)
+	tw.tween_callback(node.queue_free)
+
+
 func _collect(key: String) -> void:
 	collected[key] = true
 	var it: Dictionary = data["golden_items"][key]
@@ -413,6 +582,7 @@ func _collect(key: String) -> void:
 	AudioDirector.play(&"milk")
 	AudioDirector.play(&"event_complete", 1.2, -3.0)
 	GameState.treasures += 1
+	EventBus.treasure_found.emit(key, GameState.treasures, items.size())
 	hud.set_item(key, str(it.get("label", key)), str(it.get("effect", "")))
 	hud.show_caption("Found the %s!  %s" % [str(it.get("label", key)), str(it.get("effect", ""))], 2.6)
 
@@ -458,6 +628,10 @@ func _present(delta: float) -> void:
 	var strip: float = float(room_cfg.get("cut_strip_m", cut.get("room_strip_m", 0.16)))
 	Cutout.set_focus(Vector3(focus.x, 0.3, focus.y), camera.to_camera_dir(), room_rect,
 		Vector4(float(cut.get("min_h", 0.32)), float(cut.get("radius_m", 0.85)), strip, 1.0))
+	if cat != null:
+		cat.present(delta)
+	for mn in milk_nodes:
+		mn.rotation.y += delta * 1.2
 	for key in items.keys():
 		if not collected.has(key):
 			var n: Node3D = items[key]

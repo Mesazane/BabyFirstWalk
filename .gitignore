@@ -5,12 +5,13 @@
 *.translation
 *.tmp
 
-# Export output
-build/
+# Export output: only the web build is tracked (playable in the browser)
+build/*
+!build/web/
+build/web/*.import
 *.apk
 *.aab
 *.ipa
-*.pck
 *.zip
 
 # ── Secrets & signing ─────────────────────────────────────
@@ -30,12 +31,6 @@ credentials*.json
 secrets*.json
 service-account*.json
 
-# ── Local tooling (per-machine, may contain tokens/ports) ─
-.beckett/
-.claude/settings.local.json
-.claude/*.local.*
-.mcp.local.json
-
 # ── Python (tools/) ───────────────────────────────────────
 __pycache__/
 *.pyc
@@ -49,30 +44,3 @@ Thumbs.db
 *.swp
 .vscode/
 .idea/
-
-# ── AI Agents & LLMs ──────────────────────────────────────
-.agents/
-AGENTS.md
-agents.md
-.mcp.json
-.claude/
-CLAUDE.md
-CLAUDE.local.md
-.gemini/
-GEMINI.md
-.antigravity/
-.cursor/
-.cursorrules
-.cursorignore
-.windsurf/
-.windsurfrules
-.codex/
-.copilot/
-.github/copilot-instructions.md
-.aider*
-.clinerules
-.cline/
-.roo/
-.kilocode/
-.opencode/
-opencode.json

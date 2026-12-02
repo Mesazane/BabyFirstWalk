@@ -80,9 +80,9 @@ func setup(avatar_cfg: Dictionary, c_cfg: Dictionary, r_cfg: Dictionary) -> void
 		var p: int = skel.get_bone_parent(i)
 		_parent[b] = skel.get_bone_name(p) if p >= 0 else ""
 	# Skeleton front (+Z) -> avatar forward (+X); skeleton left (+X) -> avatar -Z.
-	var basis := Basis(Vector3(0, 0, -1), Vector3(0, 1, 0), Vector3(1, 0, 0)).scaled(Vector3.ONE * world_scale)
+	var fit := Basis(Vector3(0, 0, -1), Vector3(0, 1, 0), Vector3(1, 0, 0)).scaled(Vector3.ONE * world_scale)
 	var hips: Vector3 = (_rest_pos["thigh_l"] + _rest_pos["thigh_r"]) * 0.5
-	model.transform = Transform3D(basis, -(basis * hips))
+	model.transform = Transform3D(fit, -(fit * hips))
 	for mi in model.find_children("*", "MeshInstance3D", true, false):
 		(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	floor_contact = FloorContact.for_model(model, MODEL.resource_path, POSE_BONES)

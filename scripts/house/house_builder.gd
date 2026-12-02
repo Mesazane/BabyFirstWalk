@@ -11,6 +11,48 @@ var collision := FloorCollision.new()
 var floor_map: FloorMap = null
 
 
+## Sun + environment from the "lighting" section, added under `parent` (house level and main menu).
+static func build_lighting(parent: Node, l: Dictionary) -> DirectionalLight3D:
+	var sun := DirectionalLight3D.new()
+	var rot: Array = l.get("sun_rot_deg", [-58, 28, 0])
+	sun.rotation_degrees = Vector3(float(rot[0]), float(rot[1]), float(rot[2]))
+	sun.light_energy = float(l.get("sun_energy", 0.75))
+	sun.light_color = Color(str(l.get("sun_color", "#FFFFFF")))
+	sun.shadow_enabled = bool(l.get("shadows", false))
+	parent.add_child(sun)
+	var env := Environment.new()
+	env.background_mode = Environment.BG_COLOR
+	env.background_color = Color(str(l.get("bg_color", "#3B3340")))
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color(str(l.get("ambient_color", "#FFF4E0")))
+	env.ambient_light_energy = float(l.get("ambient_energy", 0.55))
+	env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
+	var we := WorldEnvironment.new()
+	we.environment = env
+	parent.add_child(we)
+	return sun
+
+
+## One room on its own (main menu backdrop): `extra_walls` adds visible sides another room normally draws.
+func build_single_room(d: Dictionary, room_id: String, extra_walls: Array = []) -> void:
+	data = d
+	collision.clear()
+	var r: Dictionary = HouseConfig.room(room_id).duplicate(true)
+	var walls: Array = (r.get("walls", []) as Array).duplicate()
+	for w in extra_walls:
+		if not w in walls:
+			walls.append(w)
+	r["walls"] = walls
+	_build_room(r)
+	var bake: FloorBake = FloorBake.get_bake()
+	if bake != null and bake.layout_hash == FloorBake.layout_hash_of(data):
+		floor_map = bake.to_floor_map()
+		var rr: Rect2 = HouseConfig.room_rect(r)
+		for e in floor_map.extra_rects:
+			if rr.intersects(e):
+				collision.add_rect(e)
+
+
 func build(d: Dictionary) -> FloorCollision:
 	build_geometry(d)
 	_build_floor_map()

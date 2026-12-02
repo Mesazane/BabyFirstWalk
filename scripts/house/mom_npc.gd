@@ -98,10 +98,10 @@ func hug() -> void:
 	_play(str(cfg.get("anim_hug", "mom_hug")))
 
 
-func _play(name: String) -> void:
-	if anim == null or not anim.has_animation(name):
+func _play(anim_name: String) -> void:
+	if anim == null or not anim.has_animation(anim_name):
 		return
-	var a: Animation = anim.get_animation(name)
-	if a != null and name != str(cfg.get("anim_hug", "mom_hug")):
+	var a: Animation = anim.get_animation(anim_name)
+	if a != null and anim_name != str(cfg.get("anim_hug", "mom_hug")):
 		a.loop_mode = Animation.LOOP_LINEAR
-	anim.play(name, 0.35)
+	anim.play(anim_name, 0.35)

@@ -99,3 +99,61 @@ static func play_loop(wrapper: Node3D, anim_name: String) -> void:
 		anim.loop_mode = Animation.LOOP_LINEAR
 	if player.current_animation != anim_name:
 		player.play(anim_name)
+
+
+## Bounds of a skinned model in its CURRENT pose (CPU skinning of every vertex), in `root`'s space.
+## Needed for models whose bind pose differs from how they stand (e.g. a Z-up armature, D-030).
+static func posed_aabb(root: Node) -> AABB:
+	var acc := AABB()
+	var first: bool = true
+	for mi_n in root.find_children("*", "MeshInstance3D", true, false):
+		var mi := mi_n as MeshInstance3D
+		if mi.mesh == null:
+			continue
+		var sk: Skeleton3D = mi.get_node_or_null(mi.skeleton) as Skeleton3D if mi.skin != null else null
+		var mi_xf: Transform3D = _rel_xform(mi, root)
+		var sk_xf: Transform3D = _rel_xform(sk, root) if sk != null else Transform3D.IDENTITY
+		for si in range(mi.mesh.get_surface_count()):
+			var arr: Array = mi.mesh.surface_get_arrays(si)
+			var verts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+			var mats: Array[Transform3D] = []
+			var bones: PackedInt32Array = PackedInt32Array()
+			var weights: PackedFloat32Array = PackedFloat32Array()
+			var per: int = 0
+			if sk != null and arr[Mesh.ARRAY_BONES] != null:
+				bones = arr[Mesh.ARRAY_BONES]
+				weights = arr[Mesh.ARRAY_WEIGHTS]
+				@warning_ignore("integer_division")  # whole bones per vertex, on purpose
+				per = bones.size() / maxi(1, verts.size())
+				for k in range(mi.skin.get_bind_count()):
+					var bi: int = mi.skin.get_bind_bone(k)
+					if bi < 0:
+						bi = sk.find_bone(mi.skin.get_bind_name(k))
+					mats.append(sk_xf * sk.get_bone_global_pose(bi) * mi.skin.get_bind_pose(k))
+			for vi in range(verts.size()):
+				var p: Vector3
+				if per > 0:
+					p = Vector3.ZERO
+					for j in range(per):
+						var w: float = weights[vi * per + j]
+						if w > 0.0:
+							p += (mats[bones[vi * per + j]] * verts[vi]) * w
+				else:
+					p = mi_xf * verts[vi]
+				if first:
+					acc = AABB(p, Vector3.ZERO)
+					first = false
+				else:
+					acc = acc.expand(p)
+	return acc
+
+
+## Transform of `n` relative to its ancestor `root` (works outside the scene tree).
+static func _rel_xform(n: Node, root: Node) -> Transform3D:
+	var t := Transform3D.IDENTITY
+	var cur: Node = n
+	while cur != null and cur != root:
+		if cur is Node3D:
+			t = (cur as Node3D).transform * t
+		cur = cur.get_parent()
+	return t

@@ -4,12 +4,54 @@
     "note": "House mode (D-025). Each wall line is drawn by exactly one room (its 'walls' list); colliders exist on every side of every room. World metres: +X = east, +Z = south (north = -Z), floor at y = 0. Room rects are [x0, z0, x1, z1]. Prop 'pos' is room-local metres from the room's north-west corner (x0, z0). 'colliders_frac' are [u0, v0, u1, v1] fractions of the room rect. Everything here is tuning data; code holds no level numbers."
   },
   "input": {
+    "_note": "Gameplay actions (D-029). L2 / R2 are read by HouseInput with hysteresis (see gamepad), not bound in the InputMap. aim_* = keyboard aim (arrows / IJKL) and D-pad.",
     "limb_lh": {"keys": ["Q"], "joy": ["L1"]},
     "limb_rh": {"keys": ["E"], "joy": ["R1"]},
     "limb_lk": {"keys": ["A"], "joy": ["L2"]},
     "limb_rk": {"keys": ["D"], "joy": ["R2"]},
+    "aim_up": {"keys": ["Up", "I"], "joy": ["DpadUp"]},
+    "aim_down": {"keys": ["Down", "K"], "joy": ["DpadDown"]},
+    "aim_left": {"keys": ["Left", "J"], "joy": ["DpadLeft"]},
+    "aim_right": {"keys": ["Right", "L"], "joy": ["DpadRight"]},
     "call_mom": {"keys": ["Space"], "joy": ["A"]},
-    "pause": {"keys": ["Escape"], "joy": ["Start"]}
+    "pause": {"keys": ["Escape", "P"], "joy": ["Start"]}
+  },
+  "ui_input": {
+    "_note": "Added to Godot's built-in ui_* actions so every menu works with a controller (D-029).",
+    "ui_accept": {"joy": ["A"]},
+    "ui_cancel": {"joy": ["B"]}
+  },
+  "gamepad": {
+    "_note": "D-029. Trigger hysteresis: pressed at >= trigger_press, released at <= trigger_release. Sticks (left or right, any controller) use a radial dead zone. With no aim input Bean aims aim_forward_m straight ahead.",
+    "trigger_press": 0.55,
+    "trigger_release": 0.30,
+    "stick_dead_zone": 0.3,
+    "aim_stick_dist_m": 2.0,
+    "aim_forward_m": 1.5,
+    "mouse_min_move_px": 2.0
+  },
+  "prompts": {
+    "_note": "Button names shown in the HUD, the balance gizmo and menus for the last used device (D-029). ASCII only.",
+    "keyboard": {"limb_lh": "Q", "limb_rh": "E", "limb_lk": "A", "limb_rk": "D", "aim": "MOUSE / ARROWS", "call_mom": "SPACE", "pause": "ESC / P", "accept": "ENTER", "back": "ESC"},
+    "gamepad": {"limb_lh": "LB", "limb_rh": "RB", "limb_lk": "LT", "limb_rk": "RT", "aim": "STICK", "call_mom": "A", "pause": "START", "accept": "A", "back": "B"}
+  },
+  "call_mom": {
+    "_note": "D-029. Bean calls (bubble + giggle), Mama answers after reply_delay_sec with a hint for the room Bean is in and a floor arrow toward 'toward' (world x, z, or \"mom\") for arrow_sec.",
+    "cooldown_sec": 3.0,
+    "bubble": "Mama?",
+    "bubble_sec": 0.9,
+    "reply_delay_sec": 0.95,
+    "reply_sec": 2.6,
+    "arrow_sec": 2.4,
+    "arrow_len_m": 0.9,
+    "hints": {
+      "baby_room": {"text": "Mama: \"I'm in the living room, Bean! Come out of your room!\"", "toward": [9.32, 1.2]},
+      "corridor": {"text": "Mama: \"Down the hall, sweetie! I'm in the living room!\"", "toward": [1.97, -0.4]},
+      "parents": {"text": "Mama: \"Found something shiny? I'm in the living room!\"", "toward": [5.75, 1.2]},
+      "kitchen": {"text": "Mama: \"Not the kitchen, silly! Come to the living room!\"", "toward": [6.55, 0.4]},
+      "living": {"text": "Mama: \"Over here, Bean! Come to Mama!\"", "toward": "mom"}
+    },
+    "default_hint": {"text": "Mama: \"Bean? Mama's in the living room!\"", "toward": "mom"}
   },
   "start": {"pos": [9.6, 4.0], "yaw_deg": -90},
   "phase_switch": {
@@ -28,8 +70,8 @@
     "fall_cost": 7.0,
     "regen_per_sec": 5.0,
     "regen_delay": 1.1,
-    "exhausted_rest": 2.8,
-    "exhausted_refill": 45.0
+    "exhausted_rest": 2.0,
+    "exhausted_refill": 65.0
   },
   "golden_items": {
     "pacifier": {
@@ -79,7 +121,14 @@
     "fall_dist": 0.11,
     "fall_time": 1.5,
     "body_radius": 0.13,
-    "limb_radius": 0.03
+    "limb_radius": 0.03,
+    "_pivot_note": "D-029 sharp turns: when the aim is more than pivot_min_deg off the heading, lifted limbs step onto a body turned by up to pivot_step_deg (and keep doing so until within pivot_exit_deg) about the point body_len * pivot_fwd_frac ahead of the pelvis. pivot_fwd_keep scales the forward bias kept while turning. Past pivot_latch_deg the turn side is latched (no left/right flip-flop near 180).",
+    "pivot_min_deg": 30.0,
+    "pivot_exit_deg": 6.0,
+    "pivot_step_deg": 40.0,
+    "pivot_fwd_frac": 0.5,
+    "pivot_fwd_keep": 0.5,
+    "pivot_latch_deg": 150.0
   },
   "run": {
     "max_speed": 2.7,
@@ -384,7 +433,8 @@
         },
         {
           "model": "res://assets/models/kenney_furniture/coatRackStanding.glb",
-          "pos": [8.1, 0.25],
+          "_note": "D-030: moved from [8.1, 0.25] (in the way when turning west out of Bean's door) to the dead-end east of the door",
+          "pos": [10.55, 0.25],
           "rot": 0,
           "height_m": 1.6
         },
@@ -500,6 +550,80 @@
       "props": []
     }
   ],
+  "hazards": {
+    "cat": {
+      "_note": "D-030 Mochi. Patrols 'path' (world x, z) back and forth: kitchen -> across the hallway -> parents' room, dashing across (speed_mps) and resting pause_sec in each room, so Bean has to time the crossing. Hit = Bean's body within hit_radius_m (+ Bean's body radius) of the cat's spine (pos +- body_half_len_m along its heading): Bean falls, loses stamina_cost, and is safe for immune_sec. The model faces +X; length_m is nose to tail tip.",
+      "name": "Mochi",
+      "model": "res://assets/models/cat/cat.glb",
+      "anim": "Armature|ArmatureAction",
+      "anim_ref_speed_mps": 1.4,
+      "stand_frame_sec": 1.125,
+      "length_m": 0.75,
+      "body_half_len_m": 0.2,
+      "path": [[6.55, -0.55], [6.45, 0.8], [5.75, 1.6], [5.75, 2.35]],
+      "speed_mps": 0.9,
+      "pause_sec": 2.2,
+      "start_pause_sec": 2.5,
+      "turn_smooth": 8.0,
+      "hit_radius_m": 0.14,
+      "stamina_cost": 12.0,
+      "immune_sec": 3.0,
+      "flee_sec": 1.2,
+      "flee_speed_mult": 2.0,
+      "meow_radius_m": 1.6,
+      "meow_cooldown_sec": 4.5,
+      "coat": {"back_color": "#E8A15C", "belly_color": "#FFF3E2", "stripe_color": "#C7793D"}
+    }
+  },
+  "pickups": {
+    "milk": {
+      "_note": "D-030 milk bottles: drinking one gives 'stamina' energy (ends an exhausted rest early). One-shot. pos is room-local like golden items.",
+      "model": "res://assets/models/milk/milk_bottle.glb",
+      "height_m": 0.22,
+      "stamina": 35.0,
+      "radius_m": 0.38,
+      "label": "Milk",
+      "items": [
+        {"room": "corridor", "pos": [7.6, 0.45]},
+        {"room": "kitchen", "pos": [2.8, 2.85]}
+      ]
+    }
+  },
+  "achievements": [
+    {"id": "coming_mommy", "title": "I'm Coming Mommy!", "desc": "Crawl out of your room into the hallway.", "icon": "door", "room": "corridor"},
+    {"id": "oh_shiny", "title": "Oh Shiny!", "desc": "Find every golden treasure in one run.", "icon": "sparkle"},
+    {"id": "bed_time", "title": "Who Wants A Bed Time?", "desc": "Run out of energy.", "icon": "moon"},
+    {"id": "mama", "title": "Ma..ma!", "desc": "Reach Mama's arms.", "icon": "heart"},
+    {"id": "aw", "title": "Aw!", "desc": "Get bumped by Mochi the cat.", "icon": "paw"}
+  ],
+  "achievement_toast": {"_note": "D-031 toast: slides in at the right under the treasures panel, holds hold_sec, queues several.", "slide_sec": 0.35, "hold_sec": 2.8, "top_px": 180},
+  "credits": {
+    "_note": "Main menu > Credits (D-032). Plain ASCII so the web build needs no extra font.",
+    "lines": [
+      {"role": "Game", "text": "Baby First Step - made with Godot Engine 4 (MIT)"},
+      {"role": "Baby (Bean)", "text": "weirdfella - cgtrader.com/designers/weirdfella"},
+      {"role": "Mama", "text": "manneko - manneko.itch.io/low-poly-girl-animated"},
+      {"role": "Mochi the cat", "text": "skfb.ly/6VG9n"},
+      {"role": "Milk bottle", "text": "skfb.ly/QUGG"},
+      {"role": "Golden pacifier", "text": "skfb.ly/6UTB8"},
+      {"role": "Toy box / Vacuum", "text": "skfb.ly/6XGSn  /  skfb.ly/6UX8x"},
+      {"role": "Parents' bedroom", "text": "skfb.ly/6UUDT"},
+      {"role": "Living room", "text": "skfb.ly/6CNHV"},
+      {"role": "Furniture Kit", "text": "Kenney - kenney.nl (CC0)"},
+      {"role": "Nursery, audio", "text": "Original: built in code and synthesized for this game"}
+    ]
+  },
+  "main_menu": {"_note": "Main menu backdrop (D-032): one room built live, Bean crawling between wander points (room-local metres). view_shift = how far right of centre the room sits, as a fraction of the camera size.", "room": "baby_room", "extra_walls": ["N"], "camera_size_m": 5.0, "view_shift": 0.3, "bg_color": "#F3E2CF", "wander_points": [[1.7, 2.5], [1.1, 2.1], [2.2, 1.9], [2.3, 2.8], [1.4, 2.9]], "wander_reach_m": 0.3, "gait_lift_sec": 0.24, "gait_rest_sec": 0.14},
+  "tutorial": {
+    "_note": "How to Play slides (D-032). {limb_lh} etc. become the current device's button names (prompts). art = the drawn diagram: crawl, turn, run, care.",
+    "slides": [
+      {"title": "1. Crawl on four limbs", "art": "crawl", "text": "Hold [{limb_lh}] [{limb_rh}] [{limb_lk}] [{limb_rk}] to lift a hand or a knee, let go to put it down.\nMove in crossing pairs: left hand + right knee, then right hand + left knee.\nNever lift both limbs on the same side - Bean tips over!"},
+      {"title": "2. Turn and explore", "art": "turn", "text": "The lifted limb reaches toward the {aim}: point to the side and Bean turns, even all the way round.\nGolden treasures glow on the floor: each adds time and forgives a mishap."},
+      {"title": "3. Stand up and run", "art": "run", "text": "Near the end of the hallway Bean pulls up to stand.\nTap [{limb_lk}] [{limb_rk}] in turn to stride, the {aim} steers.\nHold [{limb_lh}] / [{limb_rh}] to throw out an arm and lean that way: keep the dot in the ring!"},
+      {"title": "4. Energy, Mochi and Mama", "art": "care", "text": "Every move costs energy. At zero Bean must rest - milk bottles refill it.\nMochi the cat patrols the hallway: a bump knocks Bean over.\nPress [{call_mom}] to call Mama - she answers and points the way. Reach her arms!"}
+    ]
+  },
+  "settings_menu": {"reset_confirm": "Erase your best time, achievements and tutorial progress?", "reset_done": "Save data cleared."},
   "mom": {
     "room": "living",
     "pos": [2.6, 1.9],
@@ -511,8 +635,11 @@
     "anim_hug": "mom_hug"
   },
   "scoring": {
-    "_note": "1 star for reaching Mama, +1 if falls + bonks <= max_mishaps, +1 if time <= max_time_sec",
+    "_note": "1 star for reaching Mama, +1 if falls + bonks <= max_mishaps (+ golden_mishap_bonus per golden item), +1 if time <= max_time_sec + golden_time_bonus_sec per golden item (D-030: detours for treasures are not punished). Best times under min_valid_best_time_sec are not real and are dropped from the save.",
     "max_mishaps": 3,
-    "max_time_sec": 120
+    "max_time_sec": 120,
+    "golden_time_bonus_sec": 20,
+    "golden_mishap_bonus": 1,
+    "min_valid_best_time_sec": 3.0
   }
 }

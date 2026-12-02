@@ -16,6 +16,17 @@ func _initialize() -> void:
 	_test_crawl_diagonal_gait_advances()
 	_test_crawl_turns_toward_aim()
 	_test_crawl_blocked_by_wall()
+	_test_crawl_pivot_turns()
+	_test_crawl_pivot_keeps_balance_rules()
+	_test_input_trigger_hysteresis()
+	_test_input_jittery_trigger_single_stride()
+	_test_input_sticks_and_aim_fallback()
+	_test_input_device_and_bindings()
+	_test_cat_patrol()
+	_test_knock_over()
+	_test_scoring_golden_bonus()
+	_test_achievement_data_and_icons()
+	_test_menu_data()
 	_test_run_rhythm_with_arm_balance()
 	_test_run_same_leg_spam_falls()
 	_test_run_bonk()
@@ -25,7 +36,14 @@ func _initialize() -> void:
 	_flow_stage = -1  # the flow test starts on the first frame, once every autoload is ready
 
 
+## Every _ok() of a full run. A script error inside a test aborts the rest of that block without a
+## FAIL line, so the harness checks the count too. Update it when tests are added or removed.
+const EXPECTED_TESTS := 242
+
+
 func _finish() -> void:
+	var ran: int = _passed + _failures.size()
+	_ok(ran == EXPECTED_TESTS, "Harness: every test ran (a script error skips tests silently)", "ran %d, expected %d" % [ran, EXPECTED_TESTS])
 	print("\n=== HOUSE SUMMARY: %d passed, %d failed ===" % [_passed, _failures.size()])
 	for f in _failures:
 		printerr("FAIL DETAIL: ", f)
@@ -39,8 +57,13 @@ var _flow_frames: int = 0
 var _flow_stage: int = 0
 
 
+var _ach_emits: Dictionary = {}
+
+
 func _start_flow_test() -> void:
 	root.get_node("GameState").persistence_enabled = false
+	root.get_node("GameState").achievements.clear()  # start from none (the player's save stays untouched)
+	root.get_node("EventBus").achievement_unlocked.connect(func(id: String) -> void: _ach_emits[id] = int(_ach_emits.get(id, 0)) + 1)
 	_main = (load("res://scenes/main.tscn") as PackedScene).instantiate()
 	root.add_child(_main)
 	_main.start_game()
@@ -67,6 +90,9 @@ func _process(delta: float) -> bool:
 				return false
 			_ok(level != null and level.get_class() == "Node3D" and level.has_method("_sim_step"), "Flow: Play starts house mode")
 			_ok(level.current_room == "baby_room" and level.phase == 0, "Flow: starts crawling in Bean's room")
+			_flow_input_checks(level)
+			_flow_phase2_checks(level)
+			_flow_achievement_checks_early(level)
 			# Jump to the hallway's last third: the baby must stand up and then run.
 			level.crawl.reset_pose(Vector2(3.7, 0.8), PI)
 			_flow_stage = 2
@@ -74,7 +100,17 @@ func _process(delta: float) -> bool:
 		2:
 			if _flow_frames == 3:
 				_ok(level.phase == 1, "Flow: crossing the last third of the hallway stands Bean up")
+				var gsa: Node = root.get_node("GameState")
+				_ok(gsa.is_unlocked("coming_mommy"), "Achievement: entering the hallway unlocks I'm Coming Mommy!")
+				level._collect("pacifier")
+				_ok(not gsa.is_unlocked("oh_shiny"), "Achievement: one golden item is not enough for Oh Shiny!")
+				level._collect("shoes")
+				_ok(gsa.is_unlocked("oh_shiny"), "Achievement: every golden item unlocks Oh Shiny!")
+			# The arrow lasts arrow_sec of real time; watch every frame so slow frames cannot miss it.
+			if level.mom_replies >= 1 and level.gizmo.hint_t > 0.0:
+				_hint_seen = true
 			if _flow_frames > 260:
+				_ok(level.mom_replies == 1 and _hint_seen, "Flow: Mama answers Bean's call with a hint arrow", "replies=%d hint_seen=%s" % [level.mom_replies, _hint_seen])
 				_ok(level.phase == 2, "Flow: after standing up Bean runs")
 				level.run.reset_pose(Vector2(2.0, -1.0), -PI * 0.5)
 				_flow_stage = 3
@@ -82,6 +118,26 @@ func _process(delta: float) -> bool:
 		3:
 			if _flow_frames == 5:
 				_ok(level.called, "Flow: entering the living room calls Mama")
+				root.get_node("GameState").set_paused(true)
+			if _flow_frames == 8:
+				var pm: Node = _main.pause_menu
+				_ok(pm.visible and pm.resume_btn.has_focus(), "UI: the pause menu opens with Resume focused (gamepad ready)")
+				var nxt: Control = pm.resume_btn.find_valid_focus_neighbor(SIDE_BOTTOM)
+				_ok(nxt != null and pm.get_children().size() > 0 and nxt.is_visible_in_tree(), "UI: D-pad down from Resume reaches another pause control", str(nxt))
+				var cancel := InputEventAction.new()
+				cancel.action = &"ui_cancel"
+				cancel.pressed = true
+				pm._unhandled_input(cancel)
+				_ok(not root.get_node("GameState").is_paused and not pm.visible, "UI: B / ui_cancel closes the pause menu")
+				_ok(_main.get_viewport().gui_get_focus_owner() == null, "UI: no hidden button keeps focus after resuming (Space / A call Mama)")
+			if _flow_frames == 10:
+				_flow_pause_button_checks(level)
+			if _flow_frames == 13:
+				_flow_pause_tutorial_checks()
+			if _flow_frames == 16:
+				var pm: Node = _main.pause_menu
+				_ok(pm.visible and pm.howto_btn.has_focus(), "Pause: closing How to Play goes back to the pause menu, focus on How to Play")
+				root.get_node("GameState").set_paused(false)
 			if _flow_frames > 200:
 				_ok(level.mom.turned, "Flow: Mama turns around after the call")
 				level.run.reset_pose(level.mom.floor_pos() + Vector2(0, 0.6), -PI * 0.5)
@@ -90,6 +146,9 @@ func _process(delta: float) -> bool:
 		4:
 			if _flow_frames == 5:
 				_ok(level.phase == 3, "Flow: reaching Mama is the goal")
+				_ok(root.get_node("GameState").is_unlocked("mama"), "Achievement: reaching Mama unlocks Ma..ma!")
+				var tst: Node = _main.toast
+				_ok(tst.current_id == "mama" or tst._queue.has("mama"), "Toast: Ma..ma! is shown or queued", "current=%s queue=%s" % [tst.current_id, str(tst._queue)])
 			if _flow_frames == 200:
 				var mc: float = level.mom.floor_contact.lowest_y() - level.mom.global_position.y
 				_ok(mc > -0.002 and mc < 0.006, "Floor: hugging Mama rests on the floor (no sinking, no floating)", "clearance %.4f" % mc)
@@ -97,9 +156,313 @@ func _process(delta: float) -> bool:
 				var screen: Node = _main._current_screen
 				var is_results: bool = screen != null and screen.get_script() != null and str(screen.get_script().resource_path).ends_with("results.gd")
 				_ok(is_results, "Flow: the results screen follows the hug")
+				if is_results:
+					_ok(screen.play_again_btn.has_focus(), "UI: results focus Play Again (A to replay)")
+				_flow_stage = 5
+				_flow_frames = 0
+		5:
+			if _flow_frames == 1:
+				var cancel := InputEventAction.new()
+				cancel.action = &"ui_cancel"
+				cancel.pressed = true
+				_main._current_screen._unhandled_input(cancel)
+			if _flow_frames == 4:
+				var title: Node = _main._current_screen
+				var is_title: bool = title != null and title.get_script() != null and str(title.get_script().resource_path).ends_with("title.gd")
+				_ok(is_title, "UI: B / ui_cancel on the results goes back to the title")
+				_ok(is_title and title.play_btn.has_focus(), "UI: the title focuses Play (Enter / A starts)")
+				var once: bool = true
+				for id in ["coming_mommy", "oh_shiny", "bed_time", "mama", "aw"]:
+					if int(_ach_emits.get(id, 0)) != 1:
+						once = false
+				_ok(once and _ach_emits.size() == 5, "Achievement: each of the 5 fires achievement_unlocked exactly once", str(_ach_emits))
+				if not is_title:
+					_flow_stage = 0
+					_finish()
+					return false
+				title.achievements_btn.pressed.emit()
+			if _flow_frames == 7:
+				var title: Node = _main._current_screen
+				var panel: Node = title.achievements_panel
+				var lit: int = 0
+				for r in panel.rows:
+					lit += 1 if bool(r.get_meta("unlocked")) else 0
+				_ok(panel.visible and panel.rows.size() == 5 and lit == 5, "Gallery: the title's Achievements button opens all 5, unlocked ones lit", "rows=%d lit=%d" % [panel.rows.size(), lit])
+				_ok(panel.header_text().contains("5 / 5"), "Gallery: header counts unlocked / total", panel.header_text())
+				_ok(panel.close_btn.has_focus(), "Gallery: Close is focused (gamepad ready)")
+				var cancel := InputEventAction.new()
+				cancel.action = &"ui_cancel"
+				cancel.pressed = true
+				panel._unhandled_input(cancel)
+				_ok(not panel.visible, "Gallery: B / ui_cancel closes it")
+			if _flow_frames == 10:
+				var title: Node = _main._current_screen
+				_ok(title.achievements_btn.has_focus(), "Gallery: focus returns to the Achievements button")
+				_flow_menu_checks(title)
+				_flow_settings_open(title)
+			if _flow_frames == 13:
+				_flow_settings_checks(_main._current_screen)
+			if _flow_frames == 16:
+				var title: Node = _main._current_screen
+				_ok(title.settings_btn.has_focus(), "Settings: focus returns to the Settings button")
+				_ok(title.best_time_label.text.contains("naptime"), "Settings: the menu forgets the best time after a reset", title.best_time_label.text)
+				title.credits_btn.pressed.emit()
+			if _flow_frames == 19:
+				var title: Node = _main._current_screen
+				var cp: Node = title.credits_panel
+				var want: int = (HouseConfig.section("credits").get("lines", []) as Array).size()
+				_ok(cp.visible and cp.lines.size() == want and want >= 8, "Credits: every credits line from house.json is listed", "%d / %d" % [cp.lines.size(), want])
+				_ok(cp.close_btn.has_focus(), "Credits: Close is focused")
+				cp._unhandled_input(_action(&"ui_cancel"))
+				_ok(not cp.visible, "Credits: B / ui_cancel closes it")
+			if _flow_frames == 22:
+				var title: Node = _main._current_screen
+				_ok(title.credits_btn.has_focus(), "Credits: focus returns to the Credits button")
+				root.get_node("GameState").tutorial_seen = false
+				title.howto_btn.pressed.emit()
+			if _flow_frames == 25:
+				_flow_tutorial_checks(_main._current_screen)
+			if _flow_frames == 28:
+				var title: Node = _main._current_screen
+				_ok(title.howto_btn.has_focus(), "Tutorial: focus returns to How to Play")
+				_ok(root.get_node("GameState").tutorial_seen, "Tutorial: watching it from the menu marks it seen")
+				# Real controller events through the viewport (D-pad, A, B), not direct calls.
+				_pad_tap(JOY_BUTTON_DPAD_UP)
+				_ok(title.play_btn.has_focus(), "Pad: D-pad up from How to Play reaches Play")
+				_pad_tap(JOY_BUTTON_DPAD_UP)
+				_ok(title.credits_btn.has_focus(), "Pad: D-pad up from Play wraps to Credits")
+				_pad_tap(JOY_BUTTON_A)
+				_ok(title.credits_panel.visible, "Pad: A on Credits opens it")
+			if _flow_frames == 31:
+				var title: Node = _main._current_screen
+				_ok(title.credits_panel.close_btn.has_focus(), "Pad: the opened panel has the focus")
+				_pad_tap(JOY_BUTTON_B)
+				_ok(not title.credits_panel.visible, "Pad: B closes the panel")
+			if _flow_frames == 34:
+				var title: Node = _main._current_screen
+				_ok(title.credits_btn.has_focus(), "Pad: focus is back on Credits after B")
+				_pad_tap(JOY_BUTTON_DPAD_DOWN)
+				_pad_tap(JOY_BUTTON_DPAD_DOWN)
+				_ok(title.howto_btn.has_focus(), "Pad: D-pad down wraps Credits -> Play -> How to Play")
+				_pad_tap(JOY_BUTTON_A)
+				_ok(title.tutorial.visible, "Pad: A on How to Play opens the slides")
+			if _flow_frames == 37:
+				var tut: Node = _main._current_screen.tutorial
+				_ok(tut.next_btn.has_focus(), "Pad: the slides focus Next")
+				_pad_tap(JOY_BUTTON_A)
+				_ok(tut.page == 1, "Pad: A on Next flips the slide")
+				_pad_tap(JOY_BUTTON_DPAD_RIGHT)
+				_ok(tut.close_btn.has_focus(), "Pad: D-pad right moves Next -> Close")
+				_pad_tap(JOY_BUTTON_A)
+				_ok(not tut.visible, "Pad: A on Close shuts the slides")
+			if _flow_frames == 40:
+				var title: Node = _main._current_screen
+				_ok(title.howto_btn.has_focus(), "Pad: focus is back on How to Play")
+				# First run ever: Play shows the slides first and starts the game when they close.
+				root.get_node("GameState").tutorial_seen = false
+				_restarts = 0
+				root.get_node("EventBus").restart_requested.connect(func() -> void: _restarts += 1)
+				title.play_btn.pressed.emit()
+			if _flow_frames == 43:
+				var title: Node = _main._current_screen
+				var still_title: bool = _main._world == null and title != null and str(title.get_script().resource_path).ends_with("title.gd")
+				_ok(still_title and title.tutorial.visible and _restarts == 0, "Tutorial: the first Play opens How to Play before the run", "title=%s restarts=%d" % [still_title, _restarts])
+				if not still_title:
+					_flow_stage = 0
+					_finish()
+					return false
+				title.tutorial._unhandled_input(_action(&"ui_cancel"))
+				_ok(_restarts == 1 and root.get_node("GameState").tutorial_seen, "Tutorial: closing it starts the first run and marks it seen", "restarts=%d" % _restarts)
+			if _flow_frames == 46:
+				_ok(_main._world != null and _main._world.has_method("_sim_step"), "Tutorial: the run is on after the first-play slides")
+				_ok(_main._world.hud.pause_btn.is_visible_in_tree(), "HUD: the pause button shows in the new run")
+				_pad_tap(JOY_BUTTON_START)
+				var gs: Node = root.get_node("GameState")
+				_ok(gs.is_paused and _main.pause_menu.visible, "Pad: Start pauses the run")
+			if _flow_frames == 49:
+				_ok(_main.pause_menu.resume_btn.has_focus(), "Pad: the pause menu focuses Resume")
+				_pad_tap(JOY_BUTTON_DPAD_DOWN)
+				_ok(_main.pause_menu.howto_btn.has_focus(), "Pad: D-pad down from Resume reaches How to Play")
+				_pad_tap(JOY_BUTTON_B)
+				_ok(not root.get_node("GameState").is_paused, "Pad: B resumes the run")
 				_flow_stage = 0
 				_finish()
 	return false
+
+
+var _restarts: int = 0
+var _hint_seen: bool = false
+
+
+## A controller button press + release pushed through the root viewport (GUI focus, then
+## _unhandled_input), the same path a real gamepad takes.
+func _pad_tap(button: JoyButton) -> void:
+	for down in [true, false]:
+		var e := InputEventJoypadButton.new()
+		e.device = 0
+		e.button_index = button
+		e.pressed = down
+		e.pressure = 1.0 if down else 0.0
+		root.push_input(e)
+
+
+func _action(a: StringName) -> InputEventAction:
+	var e := InputEventAction.new()
+	e.action = a
+	e.pressed = true
+	return e
+
+
+# --- phase 4: main menu, settings, credits, tutorial, pause button (D-032) -----------------------------
+
+func _test_menu_data() -> void:
+	var d: Dictionary = HouseConfig.data()
+	var mm: Dictionary = d.get("main_menu", {})
+	var room: Dictionary = HouseConfig.room(str(mm.get("room", "")))
+	_ok(not room.is_empty(), "Menu: main_menu.room names a real room")
+	var inside: bool = (mm.get("wander_points", []) as Array).size() >= 2
+	for p in mm.get("wander_points", []):
+		inside = inside and HouseConfig.room_rect(room).grow(-0.4).has_point(HouseConfig.room_point(room, p))
+	_ok(inside, "Menu: Bean's wander points sit well inside the room")
+	var slides: Array = (d.get("tutorial", {}) as Dictionary).get("slides", []) as Array
+	_ok(slides.size() == 4, "Tutorial: 4 slides", str(slides.size()))
+	var arts: Array = []
+	var clean: bool = true
+	var prompts: Dictionary = d.get("prompts", {})
+	for sl in slides:
+		arts.append(str(sl.get("art", "")))
+		for table in ["keyboard", "gamepad"]:
+			var t: String = str(sl.get("text", "")).format(prompts.get(table, {}))
+			if t.contains("{") or t.contains("}") or not _is_ascii(t) or not _is_ascii(str(sl.get("title", ""))):
+				clean = false
+	_ok(arts == ["crawl", "turn", "run", "care"], "Tutorial: slides cover crawl, turning, running and energy / cat / Mama", str(arts))
+	_ok(clean, "Tutorial: every {token} resolves for keyboard and gamepad, all ASCII (web font safe)")
+	var lines: Array = (d.get("credits", {}) as Dictionary).get("lines", []) as Array
+	var ascii: bool = lines.size() > 0
+	for e in lines:
+		ascii = ascii and _is_ascii(str(e.get("role", ""))) and _is_ascii(str(e.get("text", ""))) and str(e.get("text", "")) != ""
+	_ok(ascii, "Credits: lines are non-empty ASCII")
+	var sm: Dictionary = d.get("settings_menu", {})
+	_ok(_is_ascii(str(sm.get("reset_confirm", ""))) and str(sm.get("reset_confirm", "")) != "", "Settings: reset confirmation text in house.json")
+
+
+func _is_ascii(t: String) -> bool:
+	for i in t.length():
+		if t.unicode_at(i) > 126:
+			return false
+	return true
+
+
+func _flow_pause_button_checks(level: Node) -> void:
+	var gs: Node = root.get_node("GameState")
+	var btn: Button = level.hud.pause_btn
+	var vp: Vector2 = root.get_visible_rect().size
+	var r: Rect2 = btn.get_global_rect()
+	_ok(btn.text.contains("Pause") and r.end.x > vp.x - 40 and r.position.y < 40, "HUD: a Pause button sits top-right", str(r))
+	_ok(btn.focus_mode == Control.FOCUS_NONE, "HUD: the Pause button never takes focus (Space / A still call Mama)")
+	btn.pressed.emit()
+	_ok(gs.is_paused and _main.pause_menu.visible, "HUD: clicking Pause opens the pause menu")
+	_ok(_main.pause_menu.howto_btn.is_visible_in_tree(), "Pause: the menu has a How to Play button")
+
+
+func _flow_pause_tutorial_checks() -> void:
+	var pm: Node = _main.pause_menu
+	pm.howto_btn.pressed.emit()
+	var tut: Node = pm.tutorial
+	_ok(tut.visible and tut.layer > pm.layer, "Pause: How to Play opens the slides above the pause menu")
+	pm._unhandled_input(_action(&"pause"))
+	_ok(root.get_node("GameState").is_paused and tut.visible, "Pause: Start / Esc does not resume the game under the slides")
+	tut._unhandled_input(_action(&"ui_cancel"))
+	_ok(not tut.visible and pm.visible, "Pause: B / ui_cancel closes the slides, the pause menu stays")
+
+
+func _flow_menu_checks(title: Node) -> void:
+	var names: Array = []
+	for b in title.buttons:
+		names.append(b.text)
+	_ok(names == ["Play", "How to Play", "Achievements", "Settings", "Credits"], "Menu: Play, How to Play, Achievements, Settings, Credits", str(names))
+	_ok(title.play_btn.find_valid_focus_neighbor(SIDE_BOTTOM) == title.howto_btn, "Menu: D-pad down from Play reaches How to Play")
+	_ok(title.credits_btn.find_valid_focus_neighbor(SIDE_BOTTOM) == title.play_btn and title.play_btn.find_valid_focus_neighbor(SIDE_TOP) == title.credits_btn, "Menu: focus wraps around (Credits <-> Play)")
+	_ok(title.viewport.own_world_3d and title.builder.get_child_count() > 0 and title.camera is Camera3D and title.camera.current, "Menu: a live 3D room sits behind the menu")
+	# Bean wanders the nursery on the real crawl sim: moves, stays in the room, never falls.
+	var start: Vector2 = title.bean_pos()
+	var rect: Rect2 = title.room_rect
+	var fell: bool = false
+	var inside: bool = true
+	var visited: int = 0
+	var last_i: int = title._wander_i
+	for i in range(120 * 12):
+		title._sim_step(DT)
+		fell = fell or title._crawl.is_fallen()
+		inside = inside and rect.grow(-0.15).has_point(title.bean_pos())
+		if title._wander_i != last_i:
+			visited += 1
+			last_i = title._wander_i
+	_ok(title.bean_pos().distance_to(start) > 0.05 and visited >= 1, "Menu: Bean crawls between wander points", "moved %.2f m, reached %d" % [title.bean_pos().distance_to(start), visited])
+	_ok(inside and not fell, "Menu: Bean stays in the room and never tips over", "inside=%s fell=%s" % [inside, fell])
+
+
+func _flow_settings_open(title: Node) -> void:
+	var gs: Node = root.get_node("GameState")
+	gs.best_time_sec = 42.0
+	title.refresh()
+	title.settings_btn.pressed.emit()
+
+
+func _flow_settings_checks(title: Node) -> void:
+	var gs: Node = root.get_node("GameState")
+	var sp: Node = title.settings_panel
+	_ok(sp.visible and sp.volume_slider.has_focus(), "Settings: opens with the volume slider focused (D-pad left / right)")
+	var vol: float = gs.master_volume
+	sp.volume_slider.value = 0.4
+	_ok(is_equal_approx(gs.master_volume, 0.4) and sp.volume_value.text == "40%", "Settings: the slider sets the master volume", "%.2f %s" % [gs.master_volume, sp.volume_value.text])
+	sp.reset_btn.pressed.emit()
+	_ok(sp.is_confirming() and gs.best_time_sec == 42.0, "Settings: Reset Save Data asks first")
+	sp._unhandled_input(_action(&"ui_cancel"))
+	_ok(not sp.is_confirming() and sp.visible and gs.best_time_sec == 42.0, "Settings: B backs out of the question, nothing erased")
+	var resets: Array = [0]
+	sp.save_reset.connect(func() -> void: resets[0] += 1)
+	gs.tutorial_seen = true
+	sp.reset_btn.pressed.emit()
+	sp.yes_btn.pressed.emit()
+	_ok(gs.best_time_sec == 0.0 and gs.achievements.is_empty() and not gs.tutorial_seen and resets[0] == 1, "Settings: Yes erases best time, achievements and the tutorial flag", "best=%.1f ach=%d seen=%s" % [gs.best_time_sec, gs.achievements.size(), gs.tutorial_seen])
+	_ok(is_equal_approx(gs.master_volume, 0.4), "Settings: a reset keeps the volume")
+	# Save round trip in a scratch file: tutorial flag persists, reset writes the cleared state.
+	var scratch: String = "user://_menu_test_save.cfg"
+	gs.save_path = scratch
+	gs.persistence_enabled = true
+	gs.mark_tutorial_seen()
+	gs.tutorial_seen = false
+	gs._load_save()
+	var kept: bool = gs.tutorial_seen
+	gs.best_time_sec = 9.0
+	gs.reset_save()
+	gs.best_time_sec = 9.0
+	gs._load_save()
+	_ok(kept and gs.best_time_sec == 0.0 and not gs.tutorial_seen, "Save: tutorial_seen persists; a reset is saved", "kept=%s best=%.1f" % [kept, gs.best_time_sec])
+	gs.persistence_enabled = false
+	gs.save_path = gs.SAVE_PATH
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(scratch))
+	sp.volume_slider.value = vol
+	sp._unhandled_input(_action(&"ui_cancel"))
+	_ok(not sp.visible, "Settings: B / ui_cancel closes it")
+
+
+func _flow_tutorial_checks(title: Node) -> void:
+	var tut: Node = title.tutorial
+	var slides: Array = HouseConfig.section("tutorial").get("slides", []) as Array
+	_ok(tut.visible and tut.page == 0 and tut.next_btn.has_focus() and tut.prev_btn.disabled, "Tutorial: opens on slide 1, Next focused, Prev off")
+	_ok(tut.title_label.text == str(slides[0].get("title", "")) and not tut.body.text.contains("{") and tut.art.kind == "crawl", "Tutorial: slide 1 shows its title, filled-in text and the crawl diagram")
+	_ok(tut.body.text.contains("[Q]") or tut.body.text.contains("[LB]"), "Tutorial: texts use the current device's button names", tut.body.text.left(60))
+	tut._unhandled_input(_action(&"ui_page_down"))
+	_ok(tut.page == 1 and tut.art.kind == "turn" and not tut.prev_btn.disabled, "Tutorial: page down / shoulder flips to slide 2")
+	tut.prev_page()
+	_ok(tut.page == 0, "Tutorial: Prev goes back")
+	for i in range(3):
+		tut.next_page()
+	_ok(tut.page == 3 and tut.next_btn.text == "Let's go!" and tut.art.kind == "care", "Tutorial: slide 4 is the last, Next says Let's go!")
+	tut.next_page()
+	_ok(not tut.visible, "Tutorial: Let's go! closes it")
 
 
 # --- floor (D-027) -------------------------------------------------------------------------------
@@ -547,3 +910,494 @@ func _test_layout_data() -> void:
 		var it: Dictionary = d["golden_items"][key]
 		var p: Vector2 = HouseConfig.room_point(HouseConfig.room(str(it["room"])), it["pos"])
 		_ok(HouseConfig.room_at(p) == str(it["room"]), "Layout: %s lies inside %s" % [key, it["room"]])
+
+
+# --- D-029: sharp turns, gamepad / keyboard input, prompts, call Mama ------------------------------
+
+func _flow_input_checks(level: Node) -> void:
+	var dev: Node = root.get_node("InputDevice")
+	dev.set_gamepad_active(false)
+	_ok(level.hud.help_text().contains("[Q] left hand"), "Prompts: keyboard help shows Q/E/A/D", level.hud.help_text())
+	dev.set_gamepad_active(true)
+	_ok(level.hud.help_text().contains("[LB] left hand") and level.hud.help_text().contains("[RT]"), "Prompts: gamepad help shows LB/RB/LT/RT", level.hud.help_text())
+	_ok(level.gizmo._labels[2].text == "LT", "Prompts: balance gizmo labels switch to gamepad names", level.gizmo._labels[2].text)
+	dev.set_gamepad_active(false)
+	_ok(level.gizmo._labels[2].text == "A", "Prompts: balance gizmo labels switch back to keys")
+	var pads: int = dev.pad_count
+	dev.pad_count = 0
+	level.hud.refresh_device()
+	_ok(not level.hud._pad_badge.visible, "HUD: no controller badge without a controller")
+	dev.pad_count = 1
+	dev.set_gamepad_active(true)
+	_ok(level.hud._pad_badge.visible and level.hud._pad_badge.active, "HUD: controller badge shows (lit) when a controller is connected and used")
+	dev.set_gamepad_active(false)
+	dev.pad_count = pads
+	level.hud.refresh_device()
+	# Aim: a held stick aims that way, releasing it puts the aim straight ahead of Bean.
+	var to_floor: Callable = level.camera.screen_dir_to_floor
+	level.input.feed({"sticks": [Vector2.ZERO, Vector2(0.0, -1.0)], "triggers": {}, "keys": Vector2.ZERO})
+	level._apply_input()
+	var want: Vector2 = level.crawl.pos + (to_floor.call(Vector2(0.0, -1.0)) as Vector2) * 2.0
+	_ok(level.aim.distance_to(want) < 0.01, "Aim: the right stick of a controller aims in the level", str(level.aim))
+	level.input.feed({"sticks": [Vector2.ZERO, Vector2.ZERO], "triggers": {}, "keys": Vector2.ZERO})
+	level._apply_input()
+	var ahead: Vector2 = level.crawl.pos + level.crawl.forward() * 1.5
+	_ok(level.aim.distance_to(ahead) < 0.01, "Aim: releasing the stick keeps the aim in front of Bean", str(level.aim))
+	# Call Mama: bubble now, a cooldown against spam, Mama's answer comes a moment later.
+	_ok(level.call_mom() and level.avatar.bubble.visible, "Call: Space / A makes Bean call Mama (bubble)")
+	_ok(not level.call_mom(), "Call: calling again during the cooldown does nothing")
+	var ev := InputEventAction.new()
+	ev.action = &"call_mom"
+	ev.pressed = true
+	_ok(ev.is_action_pressed("call_mom"), "Call: call_mom action exists for input events")
+
+
+func _gait_toward(s: CrawlSim, dir: Vector2, seconds: float) -> int:
+	var seq: Array = [[true, false, false, true], NO_LIFT, [false, true, true, false], NO_LIFT]
+	var dur: Array = [0.22, 0.12, 0.22, 0.12]
+	var t: float = 0.0
+	var k: int = 0
+	var falls: int = 0
+	while t < seconds:
+		var e: float = 0.0
+		while e < float(dur[k % 4]):
+			s.step(DT, seq[k % 4], s.pos + dir * 2.0)
+			if s.is_fallen():
+				falls += 1
+				while s.is_fallen():
+					s.step(DT, NO_LIFT, s.pos + dir * 2.0)
+			e += DT
+			t += DT
+		k += 1
+	return falls
+
+
+func _test_crawl_pivot_turns() -> void:
+	for deg in [90.0, -90.0, 180.0]:
+		var s := _crawl()
+		var dir := Vector2.from_angle(deg_to_rad(deg))
+		var falls: int = _gait_toward(s, dir, 4.0)
+		var err: float = rad_to_deg(absf(wrapf(s.yaw - deg_to_rad(deg), -PI, PI)))
+		_ok(falls == 0 and err < 25.0, "Crawl: a %d degree turn finishes within 4 s without falling" % int(deg), "yaw=%.0f err=%.0f falls=%d" % [rad_to_deg(s.yaw), err, falls])
+		var p0: Vector2 = s.pos
+		_gait_toward(s, dir, 3.0)
+		_ok((s.pos - p0).dot(dir) > 0.5 and s.forward().dot(dir) > 0.8, "Crawl: after a %d degree turn Bean crawls the new way facing it (not backwards)" % int(deg), "moved %.2f facing %.2f" % [(s.pos - p0).dot(dir), s.forward().dot(dir)])
+	# Small corrections stay on the old reach steering (no pivot under pivot_min_deg).
+	var s2 := _crawl()
+	_ok(s2.pivot_angle(s2.pos + Vector2.from_angle(deg_to_rad(20.0)) * 2.0) == 0.0, "Crawl: aim 20 degrees off does not pivot")
+	_ok(s2.pivot_angle(s2.pos + Vector2.from_angle(deg_to_rad(60.0)) * 2.0) > 0.0, "Crawl: aim 60 degrees right pivots right")
+	# Straight behind: the turn side is latched, it never flip-flops.
+	var s3 := _crawl()
+	var dirs: Array[float] = []
+	for k in range(40):
+		var wobble: float = PI + (0.04 if k % 2 == 0 else -0.04)
+		s3.pivot_angle(s3.pos + Vector2.from_angle(wobble) * 2.0)
+		dirs.append(s3.pivot_dir)
+	_ok(dirs.min() == dirs.max() and dirs[0] != 0.0, "Crawl: aiming straight behind latches one turn side", str(dirs.slice(0, 4)))
+
+
+func _test_crawl_pivot_keeps_balance_rules() -> void:
+	var behind := Vector2(-5, 0)
+	var s := _crawl()
+	var fell: bool = _run_crawl(s, [true, false, true, false], behind, 1.5)
+	_ok(fell and s.fall_dir_local.y < -0.5, "Crawl: while pivoting, lifting both left limbs still tips left", str(s.fall_dir_local))
+	s = _crawl()
+	fell = _run_crawl(s, [true, true, false, false], behind, 1.5)
+	_ok(fell, "Crawl: while pivoting, lifting both hands still falls")
+	s = _crawl()
+	fell = _run_crawl(s, [true, false, false, false], behind, 1.5)
+	_ok(not fell, "Crawl: while pivoting, one lifted hand stays balanced", "outside=%.3f" % s.support_outside)
+
+
+func _hinput() -> HouseInput:
+	var h := HouseInput.new()
+	h.setup(HouseConfig.data())
+	return h
+
+
+func _feed_trig(h: HouseInput, l2: float, r2: float) -> void:
+	h.feed({"sticks": [], "triggers": {"L2": l2, "R2": r2}, "keys": Vector2.ZERO})
+
+
+func _test_input_trigger_hysteresis() -> void:
+	_ok(HouseInput.hysteresis(false, 0.55, 0.55, 0.3) and not HouseInput.hysteresis(false, 0.54, 0.55, 0.3), "Input: trigger presses at 0.55")
+	_ok(HouseInput.hysteresis(true, 0.31, 0.55, 0.3) and not HouseInput.hysteresis(true, 0.30, 0.55, 0.3), "Input: trigger releases at 0.30")
+	var h := _hinput()
+	var presses: int = 0
+	for v in [0.0, 0.48, 0.56, 0.47, 0.6, 0.35, 0.58, 0.42, 0.9, 0.31, 0.5]:
+		_feed_trig(h, float(v), 0.0)
+		presses += h.take_presses().size()
+	_ok(presses == 1 and h.trigger_holds("limb_lk"), "Input: browser jitter around 0.5 is one L2 press", "presses=%d" % presses)
+	_feed_trig(h, 0.29, 0.0)
+	_ok(not h.trigger_holds("limb_lk"), "Input: L2 lets go below the release threshold")
+	# A digital trigger (axis jumps 0 -> 1 -> 0) gives one press per click.
+	presses = 0
+	for v in [1.0, 1.0, 0.0, 0.0, 1.0, 0.0]:
+		_feed_trig(h, 0.0, float(v))
+		for a in h.take_presses():
+			presses += 1 if a == "limb_rk" else 0
+	_ok(presses == 2, "Input: digital R2 clicks are counted once each", "presses=%d" % presses)
+	var ev_l2 := false
+	for e in InputMap.action_get_events("limb_lk"):
+		if e is InputEventJoypadMotion:
+			ev_l2 = true
+	_ok(not ev_l2, "Input: L2 is not in the InputMap (no deadzone jitter path)")
+
+
+func _test_input_jittery_trigger_single_stride() -> void:
+	# One physical R2 squeeze that jitters around 0.5, then a clean L2: both strides are good.
+	var r := RunSim.new()
+	r.setup(HouseConfig.section("run"), null, Vector2.ZERO, 0.0, 7)
+	var h := _hinput()
+	var grades: Array[StringName] = []
+	var squeeze_r: Array = [0.2, 0.52, 0.49, 0.57, 0.46, 0.61, 0.5, 0.44, 0.1, 0.0]
+	var squeeze_l: Array = [0.3, 0.7, 0.9, 0.48, 0.52, 0.2, 0.0]
+	for pair in [[0.0, squeeze_r], [1.0, squeeze_l]]:
+		for v in pair[1]:
+			if float(pair[0]) == 0.0:
+				_feed_trig(h, 0.0, float(v))
+			else:
+				_feed_trig(h, float(v), 0.0)
+			for a in h.take_presses():
+				grades.append(r.stride(RunSim.RIGHT if a == "limb_rk" else RunSim.LEFT))
+			for _i in range(3):
+				r.step(DT, false, false, r.pos + Vector2(5, 0))
+	_ok(grades.size() == 2 and not grades.has(&"same_leg"), "Input: a jittery trigger squeeze is one stride, no same_leg", str(grades))
+	# What the old InputMap path did: a 0.5 dead zone fires every crossing.
+	var naive: int = 0
+	var was: bool = false
+	for v in squeeze_r:
+		var now: bool = float(v) >= 0.5
+		if now and not was:
+			naive += 1
+		was = now
+	_ok(naive >= 2, "Input: (control) the old 0.5 dead zone would have double-stridden", "naive=%d" % naive)
+
+
+func _test_input_sticks_and_aim_fallback() -> void:
+	var h := _hinput()
+	var ident := func(v: Vector2) -> Vector2: return v.normalized()
+	var base := Vector2(1, 1)
+	var heading := Vector2(0, -1)
+	# Controller 0 idle, controller 1 right stick pushed right: device 1 wins.
+	h.feed({"sticks": [Vector2(0.05, -0.02), Vector2.ZERO, Vector2.ZERO, Vector2(0.95, 0.0)], "triggers": {}, "keys": Vector2.ZERO})
+	_ok(h.source == HouseInput.AimSource.STICK and h.aim_vec.x > 0.9, "Input: any connected controller's stick aims (not only device 0)", str(h.aim_vec))
+	_ok(h.resolve_aim(base, heading, ident, null).distance_to(base + Vector2(2, 0)) < 0.001, "Input: stick aim is aim_stick_dist_m that way")
+	h.feed({"sticks": [Vector2(0.12, 0.1), Vector2.ZERO], "triggers": {}, "keys": Vector2.ZERO})
+	_ok(h.source == HouseInput.AimSource.NONE, "Input: a stick back in its dead zone releases the aim")
+	_ok(h.resolve_aim(base, heading, ident, Vector2(9, 9)).distance_to(base + heading * 1.5) < 0.001, "Input: with no aim input Bean aims straight ahead (no turning back)")
+	h.note_mouse_motion(Vector2(0.5, 0.0))
+	_ok(h.source == HouseInput.AimSource.NONE, "Input: a 1-pixel mouse jitter does not take over the aim")
+	h.note_mouse_motion(Vector2(12, 3))
+	h.feed({"sticks": [Vector2.ZERO], "triggers": {}, "keys": Vector2.ZERO})
+	_ok(h.resolve_aim(base, heading, ident, Vector2(9, 9)) == Vector2(9, 9), "Input: after real mouse motion the mouse aims (and stays when the stick is idle)")
+	h.feed({"sticks": [], "triggers": {}, "keys": Vector2(-1, 0)})
+	_ok(h.source == HouseInput.AimSource.STICK and h.resolve_aim(base, heading, ident, Vector2(9, 9)).x < base.x - 1.9, "Input: arrow / IJKL keys aim without a mouse")
+	_ok(HouseInput.dead_zone(Vector2(0.2, 0.0), 0.3) == Vector2.ZERO and HouseInput.dead_zone(Vector2(1, 0), 0.3).is_equal_approx(Vector2(1, 0)), "Input: radial dead zone")
+
+
+func _test_input_device_and_bindings() -> void:
+	var dev_script: GDScript = load("res://scripts/core/input_device.gd")
+	var key := InputEventKey.new()
+	key.pressed = true
+	var pad := InputEventJoypadButton.new()
+	pad.pressed = true
+	var small_axis := InputEventJoypadMotion.new()
+	small_axis.axis_value = 0.2
+	var jiggle := InputEventMouseMotion.new()
+	jiggle.relative = Vector2(1, 0)
+	_ok(dev_script.classify(key) == 0 and dev_script.classify(pad) == 1, "Device: keys = keyboard, pad buttons = gamepad")
+	_ok(dev_script.classify(small_axis) == -1 and dev_script.classify(jiggle) == -1, "Device: resting stick noise and mouse jiggle do not switch device")
+	_ok(dev_script.label_for("limb_lk", false) == "A" and dev_script.label_for("limb_lk", true) == "LT", "Prompts: data/house.json names A (keys) / LT (gamepad)")
+	HouseConfig.bind_input()
+	var has_a := false
+	for e in InputMap.action_get_events("ui_accept"):
+		if e is InputEventJoypadButton and (e as InputEventJoypadButton).button_index == JOY_BUTTON_A:
+			has_a = true
+	var has_b := false
+	for e in InputMap.action_get_events("ui_cancel"):
+		if e is InputEventJoypadButton and (e as InputEventJoypadButton).button_index == JOY_BUTTON_B:
+			has_b = true
+	_ok(has_a and has_b, "UI: gamepad A = ui_accept and B = ui_cancel in every menu")
+	var enter_kept := false
+	for e in InputMap.action_get_events("ui_accept"):
+		if e is InputEventKey and (e as InputEventKey).keycode == KEY_ENTER:
+			enter_kept = true
+	_ok(enter_kept, "UI: binding gamepad buttons keeps Enter on ui_accept")
+	var p_key := false
+	for e in InputMap.action_get_events("pause"):
+		if e is InputEventKey and (e as InputEventKey).physical_keycode == KEY_P:
+			p_key = true
+	_ok(p_key, "Input: P pauses as well as Esc")
+	var aim_keys: int = 0
+	for a in ["aim_up", "aim_down", "aim_left", "aim_right"]:
+		aim_keys += InputMap.action_get_events(a).size()
+	_ok(aim_keys >= 12, "Input: arrows, IJKL and D-pad are bound to aim", "events=%d" % aim_keys)
+
+
+# --- D-030: Mochi the cat, milk, rebalance --------------------------------------------------------
+
+func _cat_cfg() -> Dictionary:
+	return (HouseConfig.section("hazards").get("cat", {}) as Dictionary)
+
+
+func _test_cat_patrol() -> void:
+	var cfg: Dictionary = _cat_cfg()
+	_ok(not cfg.is_empty() and (cfg.get("path", []) as Array).size() >= 2, "Cat: data/house.json defines Mochi with a patrol path")
+	var c := CatNpc.new()
+	c.setup_patrol(cfg)
+	var path: Array = cfg["path"]
+	var first := HouseConfig.vec2(path[0])
+	var last := HouseConfig.vec2(path[path.size() - 1])
+	_ok(c.pos == first, "Cat: starts at the first patrol point")
+	var reached_end: bool = false
+	var back_home: bool = false
+	var paused_frames: int = 0
+	var max_jump: float = 0.0
+	var prev: Vector2 = c.pos
+	for _i in range(int(40.0 / DT)):
+		c.sim_step(DT)
+		max_jump = maxf(max_jump, c.pos.distance_to(prev))
+		prev = c.pos
+		if c.pos.distance_to(last) < 0.001:
+			reached_end = true
+		if reached_end and c.pos.distance_to(first) < 0.001:
+			back_home = true
+		if not c.moving:
+			paused_frames += 1
+	_ok(reached_end and back_home, "Cat: walks the whole path and comes back (ping-pong)")
+	_ok(paused_frames * DT > float(cfg.get("pause_sec", 1.0)), "Cat: rests at the ends of its path", "paused %.1f s" % (paused_frames * DT))
+	_ok(max_jump <= float(cfg.get("speed_mps", 0.5)) * float(cfg.get("flee_speed_mult", 2.0)) * DT + 0.0001, "Cat: moves smoothly at its speed (no teleport)", "max step %.4f" % max_jump)
+	# Body segment and distance
+	var d0: float = c.distance_to(c.pos + Vector2(-c.heading.y, c.heading.x) * 0.3)
+	_ok(absf(d0 - 0.3) < 0.001 and c.distance_to(c.pos) < 0.001, "Cat: distance is measured to its spine")
+	c.pause_t = 5.0
+	c.bumped()
+	var p0: Vector2 = c.pos
+	c.sim_step(DT)
+	_ok(c.pos != p0 and c.flee_t > 0.0, "Cat: after a bump it scampers on instead of resting")
+	# Scampering into the end of the path still ends in a rest there (it must not run straight back).
+	c.pos = last.lerp(HouseConfig.vec2(path[path.size() - 2]), 0.05)
+	c.target = path.size() - 1
+	c.step_dir = 1
+	c.bumped()
+	for _i in range(60):
+		c.sim_step(DT)
+	_ok(c.pos.distance_to(last) < 0.001 and c.pause_t > 0.0 and c.flee_t == 0.0, "Cat: a scamper that reaches the path end rests there (no instant U-turn)", "pos=%s pause=%.2f" % [c.pos, c.pause_t])
+
+
+func _test_knock_over() -> void:
+	var s := _crawl()
+	s.knock_over(Vector2(0, 1))
+	_ok(s.is_fallen() and s.fall_dir_local.y > 0.9, "Cat: knock_over makes the crawling baby fall that way", str(s.fall_dir_local))
+	var n_events: int = s.events.size()
+	s.knock_over(Vector2(1, 0))
+	_ok(s.events.size() == n_events, "Cat: no second knock while already down")
+	var r := RunSim.new()
+	r.setup(HouseConfig.section("run"), null, Vector2.ZERO, 0.0, 3)
+	r.knock_over(Vector2(-1, 0))
+	_ok(r.is_fallen() and r.fall_dir_local.x < -0.9, "Cat: knock_over makes the running baby fall that way", str(r.fall_dir_local))
+
+
+func _test_scoring_golden_bonus() -> void:
+	var sc: Dictionary = HouseConfig.section("scoring")
+	var limit: float = float(sc["max_time_sec"])
+	var bonus: float = float(sc.get("golden_time_bonus_sec", 0.0))
+	_ok(bonus > 0.0, "Scoring: golden items extend the 3-star time")
+	var gs: GDScript = load("res://scripts/core/game_state.gd")
+	_ok(gs.compute_stars(0, 0, limit + bonus * 0.5, sc, 0) == 2, "Scoring: a little over the time without treasures = 2 stars")
+	_ok(gs.compute_stars(0, 0, limit + bonus * 0.5, sc, 1) == 3, "Scoring: the same time with one golden item = 3 stars")
+	_ok(gs.compute_stars(0, 0, limit + bonus * 1.5, sc, 2) == 3, "Scoring: two golden items give two time bonuses")
+	var mm: int = int(sc["max_mishaps"])
+	_ok(gs.compute_stars(mm + 1, 0, 1.0, sc, 1) == (3 if int(sc.get("golden_mishap_bonus", 0)) >= 1 else 2), "Scoring: golden items add mishap tolerance")
+	_ok(gs.compute_stars(mm + 1, 0, 1.0, sc, 0) == 2, "Scoring: without treasures the mishap limit is unchanged")
+	var st: Dictionary = HouseConfig.section("stamina")
+	_ok(is_equal_approx(float(st["exhausted_refill"]), 65.0) and is_equal_approx(float(st["exhausted_rest"]), 2.0), "Balance: exhausted rest 2.0 s refills to 65")
+
+
+func _flow_phase2_checks(level: Node) -> void:
+	var gs: Node = root.get_node("GameState")
+	var cat: Node = level.cat
+	_ok(cat != null and cat.model != null, "Cat: Mochi is in the house")
+	if cat == null:
+		return
+	# Model: fitted to length_m, facing its walking direction, standing on the floor.
+	var box: AABB = ModelFit.posed_aabb(cat.model)
+	var len_m: float = maxf(box.size.x, box.size.z) * cat.model.scale.x
+	_ok(absf(len_m - float(cat.cfg["length_m"])) < 0.05, "Cat: model is length_m long nose to tail", "%.3f m" % len_m)
+	cat.present(0.0)
+	var model_fwd: Vector3 = cat.global_transform.basis.x
+	_ok(Vector2(model_fwd.x, model_fwd.z).dot(cat.heading) > 0.95, "Cat: faces the way it walks")
+	var worst: float = 0.0
+	var saved: Array = [cat.pos, cat.target, cat.step_dir, cat.pause_t]
+	cat.pause_t = 0.0
+	for _k in range(24):
+		for _j in range(10):
+			cat.sim_step(1.0 / 120.0)
+		cat.present(1.0 / 12.0)
+		worst = maxf(worst, absf(cat.floor_clearance()))
+	_ok(worst < 0.006, "Floor: Mochi's paws rest on the floor while walking (no sinking or floating)", "worst %.4f" % worst)
+	cat.pos = saved[0]
+	cat.target = saved[1]
+	cat.step_dir = saved[2]
+	cat.pause_t = saved[3]
+	# Path: clear of furniture all the way (sampled every 5 cm).
+	var blocked_at: Variant = null
+	var path: Array[Vector2] = cat.path
+	for k in range(path.size() - 1):
+		var n: int = int(path[k].distance_to(path[k + 1]) / 0.05) + 1
+		for i in range(n + 1):
+			var p: Vector2 = path[k].lerp(path[k + 1], float(i) / float(n))
+			if level.collision.blocked(p, 0.08) and blocked_at == null:
+				blocked_at = p
+	_ok(blocked_at == null, "Cat: the patrol path is clear of furniture", str(blocked_at))
+	var crosses: bool = false
+	for p in path:
+		if HouseConfig.room_at(p) == "corridor":
+			crosses = true
+	_ok(crosses, "Cat: the patrol crosses the hallway Bean crawls along")
+	# Bump: put Bean on the path in front of the moving cat and run the sim.
+	var bumps: Array[int] = []
+	var on_bump := func(n: int) -> void: bumps.append(n)
+	root.get_node("EventBus").cat_bumped.connect(on_bump)
+	var falls0: int = gs.falls
+	cat.pos = path[1]
+	cat.target = 2
+	cat.step_dir = 1
+	cat.pause_t = 0.0
+	cat.flee_t = 0.0
+	level.cat_immune_t = 0.0
+	var ahead: Vector2 = path[1] + (path[2] - path[1]).normalized() * 0.45
+	level.crawl.reset_pose(ahead, PI)
+	level.stamina = 80.0
+	var hit_at: int = -1
+	var stamina_after_hit: float = level.stamina
+	for i in range(240):
+		level._sim_step(1.0 / 120.0)
+		if level.crawl.is_fallen():
+			hit_at = i
+			level._sim_step(1.0 / 120.0)  # the fall event is handled at the start of the next step
+			stamina_after_hit = level.stamina
+			break
+	_ok(hit_at >= 0 and gs.cat_bumps == 1 and bumps == [1], "Cat: walking into Bean knocks him over and emits cat_bumped", "hit_at=%d bumps=%d signal=%s" % [hit_at, gs.cat_bumps, str(bumps)])
+	_ok(gs.falls == falls0 + 1, "Cat: the bump counts as a fall (mishap)")
+	_ok(level.hud._caption.text.contains("bumped"), "Cat: the bump caption is not replaced by the plain fall caption", level.hud._caption.text)
+	var cost: float = float(cat.cfg["stamina_cost"]) + float(HouseConfig.section("stamina")["fall_cost"])
+	_ok(absf(stamina_after_hit - (80.0 - cost)) < 0.5, "Cat: the bump costs stamina_cost (plus the fall)", "stamina %.1f" % stamina_after_hit)
+	# Immune: keep Bean in the cat's way, no second bump while immune.
+	for i in range(int(float(cat.cfg["immune_sec"]) * 0.8 * 120.0)):
+		if not level.crawl.is_fallen():
+			level.crawl.reset_pose(cat.pos + cat.heading * 0.2, PI)
+		level._sim_step(1.0 / 120.0)
+	_ok(gs.cat_bumps == 1, "Cat: no second bump during immune_sec", "bumps=%d" % gs.cat_bumps)
+	root.get_node("EventBus").cat_bumped.disconnect(on_bump)
+	# Milk: drinking ends a rest and adds energy, once.
+	_ok(level.milk_nodes.size() == ((HouseConfig.section("pickups")["milk"] as Dictionary)["items"] as Array).size(), "Milk: every bottle from data/house.json is placed")
+	var bottle: Node3D = level.milk_nodes[0]
+	var bp := Vector2(bottle.position.x, bottle.position.z)
+	_ok(not level.collision.blocked(bp, 0.1), "Milk: bottles stand where Bean can reach them")
+	var gain: float = float((HouseConfig.section("pickups")["milk"] as Dictionary)["stamina"])
+	level.stamina = 0.5
+	level._spend(1.0)
+	_ok(level.resting_t > 0.0, "Balance: running out of energy makes Bean rest")
+	level.crawl.reset_pose(bp + Vector2(0.15, 0.0), PI)
+	level._sim_step(1.0 / 120.0)
+	_ok(level.resting_t <= 0.0 and level.stamina >= gain - 0.5 and gs.milk == 1, "Milk: drinking ends the rest and gives energy", "stamina %.1f milk %d" % [level.stamina, gs.milk])
+	_ok(level.milk_nodes.size() == ((HouseConfig.section("pickups")["milk"] as Dictionary)["items"] as Array).size() - 1, "Milk: a drunk bottle is gone")
+	# Rest -> refill to 65 after 2 s.
+	level.stamina = 0.5
+	level._spend(1.0)
+	for i in range(int((float(HouseConfig.section("stamina")["exhausted_rest"]) + 0.05) * 120.0)):
+		level._sim_step(1.0 / 120.0)
+	_ok(level.resting_t <= 0.0 and level.stamina >= 64.0, "Balance: after the 2 s rest energy is back to ~65", "stamina %.1f" % level.stamina)
+	# Coat rack: out of the way when turning west out of Bean's door.
+	var turn_path: Array[Vector2] = [Vector2(9.32, 1.45), Vector2(9.2, 0.8), Vector2(8.6, 0.6), Vector2(7.8, 0.6)]
+	var turn_blocked: Variant = null
+	for k in range(turn_path.size() - 1):
+		for i in range(21):
+			var p: Vector2 = turn_path[k].lerp(turn_path[k + 1], float(i) / 20.0)
+			if level.collision.blocked(p, 0.25) and turn_blocked == null:
+				turn_blocked = p
+	_ok(turn_blocked == null, "Layout: turning out of Bean's door toward the hall is clear (coat rack moved)", str(turn_blocked))
+	# Save cleanup: impossible best times are dropped, real ones kept, and never recorded.
+	var keep: float = gs.best_time_sec
+	gs.best_time_sec = 0.27
+	_ok(gs.sanitize_best_time() and gs.best_time_sec == 0.0, "Save: a fake best time under 3 s is dropped")
+	gs.best_time_sec = 45.0
+	_ok(not gs.sanitize_best_time() and gs.best_time_sec == 45.0, "Save: a real best time is kept")
+	gs.best_time_sec = keep
+	_ok(FloorBake.get_bake().contacts.has(str(cat.cfg["model"])), "Floor: the bake holds Mochi's floor contact")
+	# Put Bean back where the flow test expects him.
+	level.crawl.reset_pose(Vector2(9.6, 4.0), -PI * 0.5)
+	level.stamina = 100.0
+	level.cat_immune_t = 10.0
+	gs.falls = 0
+	gs.cat_bumps = 0
+	gs.milk = 0
+
+
+# --- D-031: achievements, toast, gallery -------------------------------------------------------------
+
+const ACH_IDS: Array[String] = ["coming_mommy", "oh_shiny", "bed_time", "mama", "aw"]
+
+
+func _test_achievement_data_and_icons() -> void:
+	var gs: GDScript = load("res://scripts/core/game_state.gd")
+	var defs: Array = gs.achievement_defs()
+	var ids: Array[String] = []
+	var ascii: bool = true
+	var kinds_ok: bool = true
+	for a in defs:
+		ids.append(str(a["id"]))
+		for key in ["title", "desc"]:
+			for ch in str(a[key]).to_utf8_buffer():
+				if ch > 126:
+					ascii = false
+		if not AchievementIcon.FILLS.has(str(a.get("icon", ""))):
+			kinds_ok = false
+	_ok(ids == ACH_IDS, "Achievement: the 5 achievements are defined in order", str(ids))
+	var titles: Array[String] = []
+	for a in defs:
+		titles.append(str(a["title"]))
+	_ok(titles == ["I'm Coming Mommy!", "Oh Shiny!", "Who Wants A Bed Time?", "Ma..ma!", "Aw!"], "Achievement: titles match the plan", str(titles))
+	_ok(ascii, "Achievement: titles and descriptions are ASCII (no missing glyphs on the web)")
+	_ok(kinds_ok, "Achievement: every badge is a drawn icon kind")
+	var cres: PackedVector2Array = AchievementIcon._crescent(Vector2.ZERO, 20.0, Vector2(9.0, -4.0), 17.0)
+	_ok(cres.size() > 10 and not Geometry2D.triangulate_polygon(cres).is_empty(), "Icons: the moon crescent is a valid polygon")
+	var inside_inner: bool = false
+	for p in cres:
+		if p.distance_to(Vector2(9.0, -4.0)) < 17.0 - 0.01:
+			inside_inner = true
+	_ok(not inside_inner, "Icons: the crescent never covers the bitten-out disc")
+
+
+func _flow_achievement_checks_early(level: Node) -> void:
+	var gs: Node = root.get_node("GameState")
+	_ok(gs.is_unlocked("aw"), "Achievement: Mochi's bump unlocks Aw!")
+	_ok(gs.is_unlocked("bed_time"), "Achievement: running out of energy unlocks Who Wants A Bed Time?")
+	_ok(not gs.unlock("aw"), "Achievement: unlocking again does nothing")
+	_ok(not gs.unlock("not_a_real_id"), "Achievement: unknown ids are ignored")
+	var tst: Node = _main.toast
+	_ok(tst.is_showing() and tst.title_text() == "Aw!" and tst.queued() >= 1, "Toast: the first unlock shows, the next one waits in the queue", "showing=%s title=%s queued=%d" % [tst.is_showing(), tst.title_text(), tst.queued()])
+	_ok(tst.process_mode == Node.PROCESS_MODE_ALWAYS and tst.layer > level.hud.layer, "Toast: drawn above the HUD and runs while paused")
+	# Save round trip in a scratch file: unlocks persist, unknown ids are dropped on load.
+	var scratch: String = "user://_achievement_test_save.cfg"
+	var saved: Dictionary = gs.achievements.duplicate()
+	var best: float = gs.best_time_sec
+	var vol: float = gs.master_volume
+	gs.save_path = scratch
+	gs.persistence_enabled = true
+	gs._save_settings()
+	var cf := ConfigFile.new()
+	cf.load(scratch)
+	cf.set_value("achievements", "removed_old_id", 123)
+	cf.save(scratch)
+	gs.achievements.clear()
+	gs._load_save()
+	_ok(gs.achievements.has("aw") and gs.achievements.has("bed_time") and not gs.achievements.has("removed_old_id"), "Save: achievements persist in save.cfg (unknown ids dropped)", str(gs.achievements.keys()))
+	gs.persistence_enabled = false
+	gs.save_path = gs.SAVE_PATH
+	gs.achievements = saved
+	gs.best_time_sec = best
+	gs.master_volume = vol
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(scratch))

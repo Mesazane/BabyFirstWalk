@@ -4,15 +4,23 @@ extends MeshInstance3D
 ## Crawl: a disc per limb with its key letter (filled = planted, ring + line = lifted and reaching),
 ## the support polygon of the planted limbs and the centre of mass (green = safe, red = tipping).
 ## Run: a ring around the feet with a dot that drifts the way the body leans.
+## Limb labels follow the last used device (Q/E/A/D or LB/RB/LT/RT, D-029). Mama's answer to a call
+## draws a short floor arrow pointing the way (show_hint).
 
 const SAFE := Color("#6FCF7F")
 const WARN := Color("#F5C84C")
 const DANGER := Color("#FF6B6B")
 const LIMB_COLORS: Array[Color] = [Color("#5C8DE6"), Color("#E8575A"), Color("#8FD6C2"), Color("#F2A04B")]
 const Y := 0.015
+const LIMB_ACTIONS: Array[String] = ["limb_lh", "limb_rh", "limb_lk", "limb_rk"]
+const HINT_COLOR := Color("#FFB347")
 
 var _im := ImmediateMesh.new()
 var _labels: Array[Label3D] = []
+var _hint_from: Vector2 = Vector2.ZERO
+var _hint_to: Vector2 = Vector2.ZERO
+var _hint_len: float = 0.9
+var hint_t: float = 0.0
 
 
 func _ready() -> void:
@@ -39,6 +47,41 @@ func _ready() -> void:
 		l.render_priority = 11
 		add_child(l)
 		_labels.append(l)
+	refresh_labels()
+	InputDevice.device_changed.connect(func(_g: bool) -> void: refresh_labels())
+
+
+func refresh_labels() -> void:
+	for i in range(_labels.size()):
+		_labels[i].text = InputDevice.label(LIMB_ACTIONS[i])
+
+
+## Floor arrow from `from` toward `to` for `seconds` (Mama's hint after a call).
+func show_hint(from: Vector2, to: Vector2, seconds: float, length_m: float) -> void:
+	_hint_from = from
+	_hint_to = to
+	_hint_len = length_m
+	hint_t = seconds
+
+
+func _process(delta: float) -> void:
+	hint_t = maxf(0.0, hint_t - delta)
+
+
+func _draw_hint(at: Vector2) -> void:
+	if hint_t <= 0.0:
+		return
+	var d: Vector2 = _hint_to - at
+	if d.length() < 0.05:
+		return
+	d = d.normalized()
+	var a: float = clampf(hint_t / 0.4, 0.0, 1.0) * 0.9
+	var col := Color(HINT_COLOR, a)
+	var start: Vector2 = at + d * 0.3
+	var tip: Vector2 = start + d * _hint_len
+	var n := Vector2(-d.y, d.x)
+	_line(start, tip - d * 0.12, 0.07, col)
+	_tri(tip, tip - d * 0.2 + n * 0.13, tip - d * 0.2 - n * 0.13, col)
 
 
 func set_labels_visible(on: bool) -> void:
@@ -80,6 +123,7 @@ func draw_crawl(c: CrawlSim, aim: Vector2) -> void:
 		_labels[i].visible = true
 		var outward: Vector2 = (p - c.com_point()).normalized() * 0.09
 		_labels[i].position = Vector3(p.x + outward.x, 0.05 + c.limb_lift_height(i), p.y + outward.y) - global_position
+	_draw_hint(c.pos)
 	_im.surface_end()
 
 
@@ -94,6 +138,7 @@ func draw_run(r: RunSim) -> void:
 	var off: Vector2 = (r.forward() * r.lean.x + r.right() * r.lean.y) * radius
 	_line(r.pos, r.pos + off, 0.02, Color(col, 0.8))
 	_disc(r.pos + off, 0.055, col, 14)
+	_draw_hint(r.pos)
 	_im.surface_end()
 
 

@@ -64,29 +64,48 @@ static func room_at(p: Vector2) -> String:
 	return ""
 
 
-## Adds the house actions to the InputMap (idempotent).
+const JOY_BUTTONS: Dictionary = {
+	"A": JOY_BUTTON_A, "B": JOY_BUTTON_B, "X": JOY_BUTTON_X, "Y": JOY_BUTTON_Y,
+	"L1": JOY_BUTTON_LEFT_SHOULDER, "R1": JOY_BUTTON_RIGHT_SHOULDER,
+	"Start": JOY_BUTTON_START, "Back": JOY_BUTTON_BACK,
+	"DpadUp": JOY_BUTTON_DPAD_UP, "DpadDown": JOY_BUTTON_DPAD_DOWN,
+	"DpadLeft": JOY_BUTTON_DPAD_LEFT, "DpadRight": JOY_BUTTON_DPAD_RIGHT,
+}
+
+
+## Adds the house actions to the InputMap (idempotent). L2 / R2 are not bound here: HouseInput reads
+## the trigger axes itself with hysteresis (D-029). "ui_input" adds gamepad buttons to Godot's ui_*
+## actions (ui_accept has no gamepad button by default) without removing the built-in keys.
 static func bind_input() -> void:
 	var inp: Dictionary = section("input")
 	for action in inp.keys():
+		if str(action).begins_with("_"):
+			continue
 		var spec: Dictionary = inp[action]
 		if not InputMap.has_action(action):
 			InputMap.add_action(action)
 		InputMap.action_erase_events(action)
-		for k in spec.get("keys", []):
-			var ev := InputEventKey.new()
-			ev.physical_keycode = OS.find_keycode_from_string(str(k))
+		_add_events(action, spec)
+	var ui: Dictionary = section("ui_input")
+	for action in ui.keys():
+		if str(action).begins_with("_"):
+			continue
+		if not InputMap.has_action(action):
+			InputMap.add_action(action)
+		_add_events(action, ui[action])
+
+
+static func _add_events(action: String, spec: Dictionary) -> void:
+	for k in spec.get("keys", []):
+		var ev := InputEventKey.new()
+		ev.physical_keycode = OS.find_keycode_from_string(str(k))
+		if not InputMap.action_has_event(action, ev):
 			InputMap.action_add_event(action, ev)
-		for j in spec.get("joy", []):
-			var name: String = str(j)
-			if name in ["L2", "R2"]:
-				var ax := InputEventJoypadMotion.new()
-				ax.axis = JOY_AXIS_TRIGGER_LEFT if name == "L2" else JOY_AXIS_TRIGGER_RIGHT
-				ax.axis_value = 1.0
-				InputMap.action_add_event(action, ax)
-			else:
-				var jb := InputEventJoypadButton.new()
-				jb.button_index = {
-					"L1": JOY_BUTTON_LEFT_SHOULDER, "R1": JOY_BUTTON_RIGHT_SHOULDER,
-					"A": JOY_BUTTON_A, "Start": JOY_BUTTON_START,
-				}.get(name, JOY_BUTTON_A)
-				InputMap.action_add_event(action, jb)
+	for j in spec.get("joy", []):
+		var name: String = str(j)
+		if name in HouseInput.TRIGGERS or not JOY_BUTTONS.has(name):
+			continue
+		var jb := InputEventJoypadButton.new()
+		jb.button_index = JOY_BUTTONS[name]
+		if not InputMap.action_has_event(action, jb):
+			InputMap.action_add_event(action, jb)

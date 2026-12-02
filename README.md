@@ -10,13 +10,20 @@ Bean wants Mama. Crawl out of your room limb by limb, pull up at the end of the 
 | Phase | Input | Effect |
 |---|---|---|
 | **Crawl** (Bean's room → last third of the hallway) | hold `Q` / `E` / `A` / `D` | lift left hand / right hand / left knee / right knee; release to put it down |
-| | mouse | where the lifted limb reaches |
+| | mouse, or arrows / `IJKL` | where the lifted limb reaches (no aim input = straight ahead); aiming more than 30° away pivots Bean round |
 | **Run** (last third of the hallway → Mama) | tap `A` / `D` in turn | stride (same leg twice or mashing kicks your balance) |
 | | hold `Q` / `E` | throw out the left / right arm and lean that way; both = steady but slower |
-| | mouse | where Bean runs |
-| Any | `Esc` | pause / resume |
+| | mouse, or arrows / `IJKL` | where Bean runs |
+| Any | `Space` | call Mama: she answers with a hint and a floor arrow |
+| Any | `Esc` / `P`, or the `\|\| Pause` button | pause / resume |
 
-Gamepad: L1/R1 = hands/arms, L2/R2 = knees/legs, left stick aims. On the floor, the support polygon and centre of mass (crawl) or the lean ring (run) turn red before a fall.
+Watch out for **Mochi** the cat: she dashes across the hallway between the kitchen and the parents' room and knocks Bean over if he is in the way (listen for the meow). **Milk bottles** in the hallway and the kitchen give energy back.
+
+Five **achievements** (I'm Coming Mommy!, Oh Shiny!, Who Wants A Bed Time?, Ma..ma!, Aw!) pop up as toasts and are saved; see them from the main menu's Achievements button.
+
+The **main menu** shows Bean crawling around the nursery behind Play, How to Play, Achievements, Settings (volume, Reset Save Data) and Credits. **How to Play** is four animated slides (crawling, turning and treasures, standing and running, energy / Mochi / Mama); it opens by itself before your first run and is also in the pause menu. The **|| Pause** button at the top right pauses with the mouse.
+
+Gamepad (any connected controller): LB/RB = hands/arms, LT/RT = knees/legs, left or right stick or D-pad aims, A = call Mama, Start = pause. In menus, D-pad / stick move, A selects, B goes back. Button prompts switch to the last used device. On the floor, the support polygon and centre of mass (crawl) or the lean ring (run) turn red before a fall.
 
 Golden Pacifier (parents' room): energy drains 45 % slower. Golden Baby Shoes (kitchen): +30 % speed.
 
@@ -28,7 +35,7 @@ Golden Pacifier (parents' room): energy drains 45 % slower. Golden Baby Shoes (k
 - `data/house.json`: every tuning number and the floor plan (rooms, doors, props, Mama, items, scoring)
 - `scripts/core/`: `EventBus`, `GameState` autoloads; `scripts/audio/audio_director.gd`
 - `scripts/house/`: the game (crawl/run sims, collision, house builder, iso camera, cutaway, avatar, HUD, level); `nursery_kit.gd` builds the nursery props from data (`"kit"` props)
-- `scripts/ui/`: title, pause menu, results; `assets/ui/cozy_theme.tres`: button theme
+- `scripts/ui/`: main menu (`title.gd`), modals (`ModalPanel` → achievements, settings, credits, `TutorialPopup` + `TutorialArt`), pause menu, results; `assets/ui/cozy_theme.tres`: button theme
 - `scenes/`: `main.tscn`, `house/house.tscn`, `title.tscn`, `pause_menu.tscn`, `results.tscn`
 - `shaders/world_cutout.gdshader`: hides walls between the camera and Bean
 - `data/floor_bake.res`: baked floor data (rug heights, furniture colliders, floor colliders of Bean and Mama); rebuild with `tools/bake_floor.gd`
@@ -54,7 +61,7 @@ Press **F5** to play from the title, or open `scenes/house/house.tscn` and press
 cd /home/ramirez/GodotGames/FP-TPG/BabyFirstWalk
 ```
 
-Headless tests (collision, crawl/run physics, layout data, scoring, floor contact, title → Mama → results flow):
+Headless tests (collision, crawl/run physics, input and gamepad, Mochi, achievements, menus and tutorial, layout data, scoring, floor contact, title → Mama → results flow; the last check confirms every test ran, so update `EXPECTED_TESTS` in `tests/house_tests.gd` when you add tests):
 
 ```bash
 godot --headless --path . -s res://tests/house_tests.gd

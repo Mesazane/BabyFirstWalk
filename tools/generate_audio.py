@@ -255,6 +255,36 @@ def synth_sfx() -> None:
     write_wav("camera_flash.wav", flash)
 
 
+def synth_cat() -> None:
+    # D-030 Mochi the cat. Meow: pitch rises then falls while the vowel opens (more upper harmonics
+    # in the middle), light vibrato. Hiss: band-passed noise with a soft "pff" start.
+    meow = []
+    dur = 0.6
+    phase = 0.0
+    for i in range(int(dur * SAMPLE_RATE)):
+        t = i / SAMPLE_RATE
+        p = t / dur
+        f = 520.0 + 360.0 * math.sin(math.pi * min(1.0, p * 1.25)) - 120.0 * p
+        f *= 1.0 + 0.02 * math.sin(2.0 * math.pi * 7.0 * t)
+        phase += 2.0 * math.pi * f / SAMPLE_RATE
+        open_v = math.sin(math.pi * p)  # vowel opening: "mi-AA-ow"
+        sig = (
+            0.55 * math.sin(phase)
+            + (0.18 + 0.25 * open_v) * math.sin(2.0 * phase)
+            + (0.06 + 0.18 * open_v) * math.sin(3.0 * phase)
+            + 0.06 * open_v * math.sin(4.0 * phase)
+        )
+        env = min(1.0, t / 0.05) * min(1.0, (dur - t) / 0.12)
+        meow.append(0.42 * env * sig)
+    write_wav("cat_meow.wav", meow)
+
+    hiss = gen_noise_burst(0.38, 2500.0, 7000.0, 0.16, 0.5, 31)
+    for i in range(len(hiss)):
+        t = i / SAMPLE_RATE
+        hiss[i] *= min(1.0, t / 0.03)
+    write_wav("cat_hiss.wav", hiss)
+
+
 # AudioDirector.PARENT_CALL_PATHS uses these (3 was Papa's register, 5 was never used).
 PARENT_CALLS_USED = (1, 2, 4, 6)
 
@@ -294,6 +324,7 @@ def synth_parent_calls() -> None:
 def main() -> None:
     synth_music_layers()
     synth_sfx()
+    synth_cat()
     synth_parent_calls()
     files = sorted(f for f in os.listdir(OUT_DIR) if f.endswith(".wav"))
     total_bytes = sum(os.path.getsize(os.path.join(OUT_DIR, f)) for f in files)

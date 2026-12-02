@@ -44,10 +44,10 @@ func _hold(actions: Array, seconds: float) -> void:
 
 func _gait(cycles: int, aim_fn: Callable) -> void:
 	for c in cycles:
-		level.aim = aim_fn.call()
+		level.aim_override = aim_fn.call()
 		await _hold(["limb_lh", "limb_rk"], 0.22)
 		await create_timer(0.1).timeout
-		level.aim = aim_fn.call()
+		level.aim_override = aim_fn.call()
 		await _hold(["limb_rh", "limb_lk"], 0.22)
 		await create_timer(0.1).timeout
 
@@ -57,7 +57,7 @@ func _run() -> void:
 	await _shot("01_start")
 	var c = level.crawl
 	await _gait(4, func() -> Vector2: return Vector2(9.3, 0.8))
-	level.aim = Vector2(9.3, 0.8)
+	level.aim_override = Vector2(9.3, 0.8)
 	Input.action_press("limb_lh")
 	Input.action_press("limb_rk")
 	await create_timer(0.15).timeout
@@ -95,7 +95,7 @@ func _run() -> void:
 	print("phase after stand: ", level.phase)
 	var r = level.run
 	for i in 6:
-		level.aim = Vector2(2.0, -2.5)
+		level.aim_override = Vector2(2.0, -2.5)
 		level._stride_queue.append(i % 2)
 		if r.lean.y > 0.15:
 			Input.action_press("limb_lh")
@@ -135,7 +135,7 @@ func _poses() -> void:
 	_zoom(c.pos)
 	await _frames(20)
 	await _shot("p01_crawl_neutral")
-	level.aim = c.pos + Vector2(0.3, -1.0)
+	level.aim_override = c.pos + Vector2(0.3, -1.0)
 	Input.action_press("limb_lh")
 	Input.action_press("limb_rk")
 	await create_timer(0.12).timeout
@@ -158,7 +158,7 @@ func _poses() -> void:
 	level.phase = 2
 	var r = level.run
 	r.reset_pose(Vector2(9.7, 3.6), -PI * 0.5)
-	level.aim = r.pos + Vector2(0, -3)
+	level.aim_override = r.pos + Vector2(0, -3)
 	_zoom(r.pos)
 	await _frames(30)
 	await _shot("p05_stand")

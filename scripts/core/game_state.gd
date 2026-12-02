@@ -1,5 +1,7 @@
 extends Node
 ## Global run state (timer, falls, bonks, treasures), pause, settings and star scoring (D-025, D-026).
+## Achievements (D-031): definitions in data/house.json "achievements"; unlocked ids are tracked here
+## from EventBus gameplay signals and saved with the rest in user://save.cfg ([achievements] section).
 
 const SAVE_PATH := "user://save.cfg"
 
@@ -11,10 +13,21 @@ var falls: int = 0
 var bonks: int = 0
 ## Golden treasures found this run (pacifier, shoes).
 var treasures: int = 0
+## Times Mochi the cat knocked Bean over this run (D-030).
+var cat_bumps: int = 0
+## Milk bottles drunk this run (D-030).
+var milk: int = 0
 var best_time_sec: float = 0.0
 
 ## False while tests run, so they never overwrite the player's save (SAVE_PATH).
 var persistence_enabled: bool = true
+## Where the save lives (tests point it at a scratch file).
+var save_path: String = SAVE_PATH
+
+## Unlocked achievement ids -> unix time of the unlock (D-031).
+var achievements: Dictionary = {}
+## The How to Play slides (D-032) open by themselves before the first run, once; saved.
+var tutorial_seen: bool = false
 
 # Settings
 var master_volume: float = 1.0
@@ -24,6 +37,7 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_load_save()
 	_apply_master_volume()
+	_connect_achievement_hooks()
 
 
 func _notification(what: int) -> void:
@@ -44,6 +58,8 @@ func start_new_run() -> void:
 	falls = 0
 	bonks = 0
 	treasures = 0
+	cat_bumps = 0
+	milk = 0
 	EventBus.run_started.emit()
 
 
@@ -67,7 +83,7 @@ func toggle_pause() -> void:
 ## Ends the run at Mama's arms. Returns the star count.
 func complete_goal() -> int:
 	run_active = false
-	if best_time_sec <= 0.0 or elapsed_time_sec < best_time_sec:
+	if elapsed_time_sec >= min_valid_time() and (best_time_sec <= 0.0 or elapsed_time_sec < best_time_sec):
 		best_time_sec = elapsed_time_sec
 		_save_settings()
 	EventBus.goal_reached.emit()
@@ -75,17 +91,30 @@ func complete_goal() -> int:
 
 
 func current_stars() -> int:
-	return compute_stars(falls, bonks, elapsed_time_sec, HouseConfig.section("scoring"))
+	return compute_stars(falls, bonks, elapsed_time_sec, HouseConfig.section("scoring"), treasures)
 
 
 ## Pure star formula: reaching Mama = 1 star, +1 for few mishaps (falls + bonks), +1 for a quick time.
-static func compute_stars(falls_count: int, bonks_count: int, time_sec: float, scoring_cfg: Dictionary) -> int:
+## Each golden treasure found extends the time limit (exploring is not punished, D-030) and the
+## mishap allowance by the "golden_*" values.
+static func compute_stars(falls_count: int, bonks_count: int, time_sec: float, scoring_cfg: Dictionary, treasures_found: int = 0) -> int:
 	var stars: int = 1
-	if falls_count + bonks_count <= int(scoring_cfg.get("max_mishaps", 3)):
+	var max_mishaps: int = int(scoring_cfg.get("max_mishaps", 3)) + treasures_found * int(scoring_cfg.get("golden_mishap_bonus", 0))
+	if falls_count + bonks_count <= max_mishaps:
 		stars += 1
-	if time_sec <= float(scoring_cfg.get("max_time_sec", 120.0)):
+	if time_sec <= time_limit(scoring_cfg, treasures_found):
 		stars += 1
 	return stars
+
+
+## Seconds allowed for the time star with `treasures_found` golden items.
+static func time_limit(scoring_cfg: Dictionary, treasures_found: int) -> float:
+	return float(scoring_cfg.get("max_time_sec", 120.0)) + treasures_found * float(scoring_cfg.get("golden_time_bonus_sec", 0.0))
+
+
+## Runs faster than this are not real (old test runs wrote ~0.27 s into the save, D-030).
+static func min_valid_time() -> float:
+	return float(HouseConfig.section("scoring").get("min_valid_best_time_sec", 3.0))
 
 
 func set_master_volume(linear_val: float) -> void:
@@ -107,12 +136,93 @@ func _save_settings() -> void:
 	var cfg := ConfigFile.new()
 	cfg.set_value("stats", "best_time_sec", best_time_sec)
 	cfg.set_value("settings", "master_volume", master_volume)
-	cfg.save(SAVE_PATH)
+	cfg.set_value("settings", "tutorial_seen", tutorial_seen)
+	for id in achievements.keys():
+		cfg.set_value("achievements", str(id), int(achievements[id]))
+	cfg.save(save_path)
 
 
 func _load_save() -> void:
 	var cfg := ConfigFile.new()
-	if cfg.load(SAVE_PATH) != OK:
+	if cfg.load(save_path) != OK:
 		return
 	best_time_sec = float(cfg.get_value("stats", "best_time_sec", 0.0))
 	master_volume = float(cfg.get_value("settings", "master_volume", 1.0))
+	tutorial_seen = bool(cfg.get_value("settings", "tutorial_seen", false))
+	achievements.clear()
+	if cfg.has_section("achievements"):
+		for id in cfg.get_section_keys("achievements"):
+			if not achievement_def(id).is_empty():  # ignore ids that no longer exist
+				achievements[id] = int(cfg.get_value("achievements", id, 0))
+	if sanitize_best_time():
+		_save_settings()
+
+
+func mark_tutorial_seen() -> void:
+	if tutorial_seen:
+		return
+	tutorial_seen = true
+	_save_settings()
+
+
+## Settings > Reset Save Data (D-032): forgets the best time, every achievement and the tutorial flag;
+## the volume setting stays.
+func reset_save() -> void:
+	best_time_sec = 0.0
+	achievements.clear()
+	tutorial_seen = false
+	_save_settings()
+
+
+# --- achievements (D-031) ---------------------------------------------------------------------------
+
+## Achievement definitions in display order: [{id, title, desc, icon}].
+static func achievement_defs() -> Array:
+	return HouseConfig.data().get("achievements", []) as Array
+
+
+static func achievement_def(id: String) -> Dictionary:
+	for a in achievement_defs():
+		if a is Dictionary and str((a as Dictionary).get("id", "")) == id:
+			return a as Dictionary
+	return {}
+
+
+func is_unlocked(id: String) -> bool:
+	return achievements.has(id)
+
+
+## Unlocks `id` once: saves and emits EventBus.achievement_unlocked. Returns true when it is new.
+func unlock(id: String) -> bool:
+	if achievements.has(id) or achievement_def(id).is_empty():
+		return false
+	achievements[id] = int(Time.get_unix_time_from_system())
+	_save_settings()
+	EventBus.achievement_unlocked.emit(id)
+	return true
+
+
+func _connect_achievement_hooks() -> void:
+	EventBus.room_entered.connect(_on_room_entered)
+	EventBus.treasure_found.connect(_on_treasure_found)
+	EventBus.exhausted.connect(func() -> void: unlock("bed_time"))
+	EventBus.goal_reached.connect(func() -> void: unlock("mama"))
+	EventBus.cat_bumped.connect(func(_n: int) -> void: unlock("aw"))
+
+
+func _on_room_entered(room_id: String, _display_name: String) -> void:
+	if run_active and room_id == str(achievement_def("coming_mommy").get("room", "corridor")):
+		unlock("coming_mommy")
+
+
+func _on_treasure_found(_key: String, found: int, total: int) -> void:
+	if total > 0 and found >= total:
+		unlock("oh_shiny")
+
+
+## Drops an impossible best time (below min_valid_best_time_sec). Returns true when it changed.
+func sanitize_best_time() -> bool:
+	if best_time_sec > 0.0 and best_time_sec < min_valid_time():
+		best_time_sec = 0.0
+		return true
+	return false

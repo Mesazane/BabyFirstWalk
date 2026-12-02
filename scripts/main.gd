@@ -12,10 +12,15 @@ const RESULTS_SCENE := preload("res://scenes/results.tscn")
 
 var _current_screen: Node = null
 var _world: Node = null
+## Achievement toasts (D-031) live above every screen, so they also show over the title and results.
+var toast: AchievementToast = null
 
 
 func _ready() -> void:
 	HouseConfig.bind_input()
+	toast = AchievementToast.new()
+	toast.name = "AchievementToast"
+	add_child(toast)
 	EventBus.goal_reached.connect(_on_goal_reached)
 	EventBus.title_requested.connect(show_title)
 	EventBus.restart_requested.connect(start_game)

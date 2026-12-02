@@ -28,6 +28,14 @@ func _ready() -> void:
 	title_btn.pressed.connect(func() -> void:
 		EventBus.title_requested.emit()
 	)
+	UiFocus.grab_later(play_again_btn)
+
+
+## B / Esc (ui_cancel) goes back to the title (D-029).
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		EventBus.title_requested.emit()
 
 
 func populate(stars: int) -> void:
