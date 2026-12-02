@@ -1,8 +1,6 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/title.gd" id="1_title"]
-[ext_resource type="Script" path="res://scripts/baby/limb_rig.gd" id="2_rig"]
-[ext_resource type="PackedScene" path="res://scenes/view3d/baby_3d.tscn" id="3_baby3d"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_card"]
 content_margin_left = 20.0
@@ -82,11 +80,6 @@ light_energy = 0.6
 [node name="Camera3D" type="Camera3D" parent="BeanPreview/Viewport" unique_id=341454468]
 fov = 40.0
 
-[node name="Baby3D" parent="BeanPreview/Viewport" instance=ExtResource("3_baby3d")]
-
-[node name="Rig" type="Node" parent="BeanPreview" unique_id=1216855238]
-script = ExtResource("2_rig")
-
 [node name="CenterBox" type="VBoxContainer" parent="." unique_id=327498124]
 layout_mode = 1
 anchors_preset = 8
@@ -116,14 +109,14 @@ horizontal_alignment = 1
 layout_mode = 2
 theme_override_colors/font_color = Color(0.290196, 0.203922, 0.156863, 1)
 theme_override_font_sizes/font_size = 26
-text = "Crawl, stand, and wobble to Mama & Papa's arms!"
+text = "Crawl out of your room, stand up, and run to Mama!"
 horizontal_alignment = 1
 
 [node name="BestTimeLabel" type="Label" parent="CenterBox" unique_id=1911348497]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.85098, 0.447059, 0.415686, 1)
 theme_override_font_sizes/font_size = 22
-text = "Reach Mama & Papa before naptime!"
+text = "Reach Mama before naptime!"
 horizontal_alignment = 1
 
 [node name="ButtonsRow" type="HBoxContainer" parent="CenterBox" unique_id=476369596]
@@ -136,23 +129,6 @@ layout_mode = 2
 theme_override_font_sizes/font_size = 30
 text = "Click to Start & Play!"
 
-[node name="OptionsRow" type="HBoxContainer" parent="CenterBox" unique_id=1688816345]
-layout_mode = 2
-theme_override_constants/separation = 24
-alignment = 1
-
-[node name="AssistToggle" type="CheckButton" parent="CenterBox/OptionsRow" unique_id=69100389]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.290196, 0.203922, 0.156863, 1)
-theme_override_font_sizes/font_size = 22
-text = "Assist Mode (1.5x Windows)"
-
-[node name="TouchModeButton" type="Button" parent="CenterBox/OptionsRow" unique_id=738936232]
-custom_minimum_size = Vector2(230, 44)
-layout_mode = 2
-theme_override_font_sizes/font_size = 20
-text = "Touch Controls: Auto"
-
 [node name="ControlsCard" type="PanelContainer" parent="CenterBox" unique_id=1643198789]
 layout_mode = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_card")
@@ -161,6 +137,7 @@ theme_override_styles/panel = SubResource("StyleBoxFlat_card")
 layout_mode = 2
 theme_override_colors/font_color = Color(0.290196, 0.203922, 0.156863, 1)
 theme_override_font_sizes/font_size = 22
-text = "Step: tap [W] / [Up] in rhythm (R1)   |   Lean back: [S] / [Down] (L1)
-Move sideways: [A] / [D] or [Left] / [Right] (stick)   |   Brace: [Space] / (A)"
+text = "CRAWL: hold [Q] [E] [A] [D] to lift left hand / right hand / left knee / right knee,
+the lifted limb reaches toward the mouse  -  never lift both limbs on one side!
+RUN: tap [A] [D] in turn, hold [Q] / [E] to throw out an arm and balance, mouse steers"
 horizontal_alignment = 1

@@ -1,7 +1,7 @@
 # DECISIONS.md — Architecture & Design Decision Log
 
 > Append-only. New entries at the bottom. Format: **ID · Title · Status · Date**, then Context → Decision → Alternatives → Consequences. Reverse a decision by adding a new entry that supersedes it (never delete).
-> Tuning changes to `balance_and_levels.json` get a one-line entry in the **Tuning Log** at the end.
+> Tuning changes to `data/house.json` (formerly `balance_and_levels.json`) get a one-line entry in the **Tuning Log** at the end.
 
 ---
 
@@ -149,6 +149,84 @@
 
 ---
 
+## D-022 · Baby "Bean" is a skinned model posed in code (human request; supersedes the primitive baby of D-017/D-020) · Accepted · 2026-12-01
+
+- **Context:** the human supplied `Bayi.fbx` (53-bone skeleton, no animations, no body texture), asked for baby shirt and trousers, then asked to replace the primitive baby with it.
+- **Decision:** ship `assets/models/baby/baby_bean.glb`: the FBX with its stored `Root`/`pelvis` pose and object rotation baked into an upright rest pose, plus a painted 2048 px skin + clothing texture and an eye texture. `Baby3D` keeps its public API and the same `LimbRig` inputs; `_pose_skeleton()` turns the old joint angles into bone pose rotations (A-pose straightened at runtime from the rest positions, torso bend spread over pelvis + 3 spine bones, hips pinned to the `Body` pivot). The model is scaled 0.1874 (about 0.82 m standing) and yawed 90° in `baby_3d.tscn`. Hip heights, wrist, ankle and sitting/fallen arm angles were retuned from screenshots. The gameplay sim and JSON numbers are unchanged.
+- **Consequences:** eye-squash facial expressions are gone (the model has no blend shapes or eyelid bones); `LimbRig.expression` is still computed but not drawn. Sweat, bonk stars, Zzz and head nod still give feedback. The primitive hair tuft is gone. Clothes are painted on the skin, so they have no folds or loose volume. Model licence is unconfirmed (`CREDITS.md`).
+
+---
+
+## D-023 · Mama alone waits at the goal, kneeling (human request; supersedes the two-parent goal of MC-13 / D-018) · Accepted · 2026-12-02
+
+- **Context:** the human supplied a low-poly girl model, asked for it to be made stable and to act as the baby's mother, then asked to remove the father (in this story he is out) and to keep the mother clear of the wall because her legs went into it.
+- **Decision:** `view_3d.models.mama` is `assets/models/mom/mom.glb` in the middle row; it kneels (`mom_idle`) and reaches for the baby when the goal triggers (`mom_hug`); knees and feet are keyed identically on every frame. The `papa` model and `papa_lane_pos` are gone. The end wall sits `view_3d.end_wall_margin_m` (1.6 m) past the level's end, with a floor and back-wall extension; level length and goal position are unchanged. `goal_light_energy` 2.2 → 1.1. Player-facing text and the results polaroid show Mama only. `parent_call_3/5.wav` (Papa's low register) and their captions are no longer played; the files remain.
+- **Consequences:** the audio compass rotates through 4 calls instead of 6. Design docs under `docs/` and the root GDD/TDD still describe two parents. The internal goal id is still `parents_arms`.
+
+---
+
+## D-024 · The milk pickup uses a filled bottle model (human request) · Accepted · 2026-12-02
+
+- **Context:** the human supplied a plain white bottle model, asked for a texture that makes it look filled, then asked to use it in the game.
+- **Decision:** `PropFactory.milk_bottle()` fits `view_3d.models.milk_bottle` to `props.milk_height_m` (0.32 m) inside the existing `Body` node, so bobbing, spinning, pickup radius and `lateral_width_px` are unchanged. The glow sphere stays, with alpha 0.35 → 0.22. The milk and solid parts carry a little emission so they stay cream on the side facing away from the sun.
+- **Consequences:** the prop is still narrower than its 40 px collider, as the primitive one was. Model licence is unconfirmed (`CREDITS.md`).
+
+---
+
+## D-025 · House mode: per-limb crawl physics, toddler run, isometric house (human request; supersedes D-002, D-019, D-020's chase camera) · Accepted · 2026-12-02
+
+- **Context:** the human drew a floor plan (`../MapLayout.png`: Bean's room → hallway → living room, plus the parents' room and kitchen as side rooms holding golden items) and asked for (1) free, physics-style control in the spirit of "one key per limb" games: each limb controlled separately, tipping over toward the overloaded side while crawling, arms that must keep balance while walking, and a fast, run-like walk; (2) two phases only: crawl from the bedroom to the last third of the hallway, then run into the living room, where Bean calls Mama, she turns around and Bean must reach her; (3) an isometric camera so the player sees which part of the body is off balance; (4) stable rendering for a desktop web build.
+- **Decision:**
+  - New mode under `scripts/house/` + `scenes/house/house.tscn`, data in `data/house.json` (D-004 style; `Config`'s JSON is untouched). `MainController.start_game()` starts it; the lane world is reachable only through `start_legacy_game()` (old tests) and is loaded lazily.
+  - **Crawl (`CrawlSim`):** hold Q / E / A / D to lift left hand / right hand / left knee / right knee; the lifted limb reaches toward the mouse on the floor (clamped to its reach and side), release plants it (a tap still swings for `min_lift_time`). The body follows the planted limbs by a 2D rigid fit plus a spine term toward the hands (steering). Balance = centre of mass vs. the support polygon of the planted limbs; outside it the baby tips that way and falls past `fall_dist`. Diagonal pairs are the stable gait; two limbs on one side, both hands or both knees tip over.
+  - **Run (`RunSim`):** tap A / D alternately to stride (same leg twice or too fast kicks the lean), mouse steers, hold Q / E to throw an arm out and pull the lean that way, both to steady (slower). The lean is an inverted pendulum that grows with speed; turning throws it outward; standing still is stable. Running into furniture fast is a bonk.
+  - Custom deterministic floor-plane collision (`FloorCollision`, axis-aligned rects) instead of engine physics; sims step at a fixed 120 Hz.
+  - Orthographic isometric camera (`IsoCamera`) from the south-east. Visibility through `shaders/world_cutout.gdshader` (discard only, no transparency sorting): walls south/east of the baby's room drop to a stub, room models with baked walls are cut above `front_cut_h` there, and a circle around the view ray through the baby is cut.
+  - `BalanceGizmo` draws limb contacts with their keys, the support polygon and the COM (crawl) or a lean ring (run) on the floor. `BabyAvatar` poses `baby_bean.glb` with two-bone arm IK onto the simulated contacts.
+  - Energy (stamina) drains per plant/stride/fall and regenerates when idle; empty = short forced rest. Golden Pacifier (parents' room) cuts drain 45 %, Golden Baby Shoes (kitchen) +30 % speed, as on the plan.
+  - Mama (`MomNpc`) faces the window; on entering the living room Bean shouts "MAMAA!", she turns, kneels and the hug is the goal → existing results screen.
+- **Alternatives:** Jolt ragdoll with joints (unpredictable, hard to keep fair and identical on web); keeping the lane sim under a 3D view (cannot express turns between rooms).
+- **Consequences:** the old lane sim, hazards, milk, transition events, 2D HUD and touch pads are unused by the main flow (files kept, legacy tests still pass). No touch controls in house mode (desktop web target). Hazards are not in the house yet. The title's Assist/Touch options are hidden. Room-model licences need confirming (`CREDITS.md`).
+
+## D-026 · Remove the legacy lane mode; house mode is the whole game (human request) · Accepted · 2026-12-02
+
+- **Context:** after D-025 the human was asked whether to delete or keep the old mode's code and answered "Hapus saja" (delete it).
+- **Decision:**
+  - Deleted: `scripts/{baby,hazards,pickups,world,view3d}`, `scenes/{baby,hazards,pickups,world,view3d,ui}`, the lane HUD, touch pads and debug overlay, `Config` (`scripts/core/config.gd`, autoload) and `data/balance_and_levels.json`, `tests/{run_tests,scene_test_suite,view3d_test_suite,preview_3d}*`, `tools/balance_check.py`. The versions from git commit `b5faf51` (2026-12-01 17:31) can be restored; later uncommitted edits to those files (D-021 widths onward, incl. the D-022 Bean posing in `baby_3d.gd`, D-023 Mama and D-024 milk bottle) were never committed and are gone.
+  - `ModelFit` moved to `scripts/house/`. `GameState` keeps only the run (time, falls, bonks, treasures), pause, volume and best time; stars come from `house.json` `scoring` (1 for reaching Mama, +1 for few falls + bonks, +1 for a quick time). `EventBus` has 7 signals. `AudioDirector` lost the distance compass (Mama's voice is played by the level).
+  - Title preview = `BabyAvatar` driven by a real `CrawlSim` in a diagonal gait loop. Pause menu = Resume, Volume, Restart, Title. Results show Time, Falls, Bonks and Golden treasures n/2; its stars are drawn as polygons (the default font has no ★/☆/♥, so the web build showed boxes).
+  - The button theme moved from `MainController._apply_cozy_theme()` (set on the root window, which never reached Controls under `ScreenHost` or a CanvasLayer, so buttons were grey) to `assets/ui/cozy_theme.tres` as the project theme (`gui/theme/custom`).
+- **Alternatives:** keep the old code behind `start_legacy_game()` (dead weight in the web build and in every refactor).
+- **Consequences:** supersedes D-002, D-005, D-006, D-007, D-008, D-014, D-019, D-021 for gameplay (they describe the removed mode). Follow-up the same day (human: "Hapus juga"): the assets only the old mode used (Kenney Cube Pets / Mini Characters, the milk bottle model, 9 unused Kenney furniture models, 11 unused SFX) and the `docs/` design docs were deleted too; `tools/generate_audio.py` now only makes the sounds in use. `house_tests.gd` (42) is the only test suite.
+
+## D-027 · Floor collision: nothing sinks into the floor (human request) · Accepted · 2026-12-02
+
+- **Context:** the human asked for floor colliders so Bean and other objects never go into the ground. Measured with CPU skinning of the real mesh, before the fix: crawling toes 9 cm under the floor, a face-plant put the head 29 cm under, run strides / run falls 13–14 cm, Mama's knees 3 cm in her kneel and hug animations; crawling hands and knees also sat 4–5 cm too low. The room dioramas have rugs (1–2 cm), and some raised furniture parts (sofa end, sofa arm, a bench in the parents' room) had no collider at all.
+- **Decision:** the game keeps its own floor-plane sims (no engine physics, D-025); "colliding with the floor" is solved for the visible models.
+  - `FloorContact` = floor collider built from a model's own mesh: per-bone rigid clusters, each reduced to a simplified convex hull (~20 × 32 points for Bean). `lowest_y()` finds the lowest point of the posed mesh within ~3 mm (always on the safe side), ~0.09 ms per call.
+  - `BabyAvatar`: after every pose the body is lifted by any penetration (`ground_lift`); a fallen body also settles down onto the floor. Crawl contact heights are data (`avatar.hand_contact_h`, `knee_contact_h`, `crawl_hip_h`, `crawl_chest_h`, `shin_rise`, `toe_rise`, `crawl_fall_pitch/roll`), calibrated so hands and knees touch the floor (2–5 mm) with almost no lift; shins lie flat and the toes point back.
+  - `MomNpc`: her animated model is shifted every frame so its lowest point rests on the floor.
+  - `FloorMap`: floor height grid (4 cm) rasterised from all room geometry. Surfaces up to `floor.step_max_m` (5 cm: rugs, mats, the run tape) are floor that Bean, Mama and the golden items stand on; higher geometry that no hand-placed collider covers becomes extra colliders (90 rects).
+  - Building the hulls and the map is slow (~4.5 s native), so `tools/bake_floor.gd` writes `data/floor_bake.res`; `HouseBuilder` / `FloorContact.for_model()` use it when its layout hash / vertex counts match and fall back to building at runtime (with a warning) otherwise. A test fails when the bake is stale.
+  - `FloorCollision` got a 0.5 m bucket grid (broadphase); a crawl step went from ~380 µs to ~140 µs despite the extra colliders.
+- **Alternatives:** Jolt/engine physics colliders (would not drive our custom sims and adds web cost); per-vertex CPU skinning every frame (15.6k vertices, too slow for web); hand-tuned per-pose offsets only (breaks on the next pose change).
+- **Consequences:** after changing rooms, props, doors, walls, the `floor` settings or the baby / Mama models, re-run `godot --headless --path . -s res://tools/bake_floor.gd`. Tests: `house_tests.gd` 56 (14 floor checks, incl. an exact-mesh comparison and a sweep over every pose).
+
+## D-028 · Bean's room becomes a nursery (human request) · Accepted · 2026-12-02
+
+- **Context:** the human asked for Bean's room to look like a baby room rather than a basic bedroom. It had a single bed, a round rug, a bookcase, a floor lamp, a box, a pillow and a bear from the Kenney kit. The kit has no crib or changing table, and the candidate models in `../AssetTransit/` were a dark pirate-style toy chest and an 850 KB milk bottle.
+- **Decision:** the nursery props are procedural (`scripts/house/nursery_kit.gd`). A prop in `data/house.json` names a `"kit"` instead of a `"model"`.
+  - Kits: crib with slats, an under-crib drawer, a small teddy and a turning mobile (`Spinner`); changing table with pastel drawers, pad, nappies and a bottle; rocking chair; toy chest; low toy shelf (bins, books, a teddy, star night light); sitting teddy; 3 × 3 foam play mat with shape insets (2 cm, so it counts as floor); letter blocks; ring stacker; ball.
+  - Wall kits (`"wall": true`, lifted with `"y"`): bunting, `BEAN` name plaques, picture frames, cloud / star / moon / heart decals.
+  - Each kit merges its primitives into one mesh per colour (no textures; 50 ms to build all 19). Kits use the cutaway shader directly, and wall kits share the walls' cut, so they drop with the walls when Bean is in the hallway.
+  - Room `"wall_paint"`: baseboard, pink wainscot, white chair rail and sky-blue upper wall as thin wall-mode panels on the inner faces of all four walls (door gaps kept). Floor: light wood.
+  - Layout: the crib against the hallway wall (with `BEAN` above it), the toy shelf and toy chest in the corner left of the door, the changing table and frames on the west wall, the rocker in the south-west corner, and the play mat under Bean's start. Only low toys sit near the camera-side walls (tall items there show their backs). The way to the door stays clear.
+  - Small toys have no hand-placed collider; `FloorMap` makes them solid (99 auto colliders now).
+- **Alternatives:** Kenney models (no crib or changing table; the bed reads as a grown-up room); the AssetTransit toy chest and bottle (wrong style, unconfirmed licence, size); modelling GLBs in Blender (heavier, harder to tune than data).
+- **Consequences:** the floor was re-baked. `tests/house_tests.gd`: 60 (4 nursery checks: shapes, kits, start on the mat, clear way to the door). `tests/house_capture.gd -- <dir> room` shoots the room. The bed, round rug, bear, bookcase, floor lamp, open box and pillow models are no longer used.
+
+---
+
 ## Tuning Log (one line per change)
 
 Format: `YYYY-MM-DD · key · old → new · reason`
@@ -160,3 +238,12 @@ Format: `YYYY-MM-DD · key · old → new · reason`
 - 2026-12-01 · view_3d.models.chair max_extent_m / chair_legs rot · 0.78 / 90° → 0.62 / −90° · chairs hid the parents and read as ladders
 - 2026-12-01 · view_3d.models.mama/papa height_m · 1.5 / 1.6 → 1.25 / 1.35 · chibi parents filled the screen at the goal
 - 2026-12-01 · view_3d.camera pitch/yaw/distance/look_ahead/target_height/lane_follow · 45/40/3.6/1.4/0.35/0.5 → 26/0/3.4/0.9/0.35/0.85 · camera straight behind the baby (D-019); baby was cut off at the bottom at 22°/3.0 m
+- 2026-12-02 · view_3d.lighting.goal_light_energy · 2.2 → 1.1 · close lamp made Mama's hair cards flash tan and washed out the floor
+- 2026-12-02 · view_3d.end_wall_margin_m · none → 1.6 · the kneeling Mama's feet went into the end wall
+- 2026-12-02 · house.json scoring · none → max_mishaps 3, max_time_sec 120 · D-026 stars for house mode (guess; tune after playtests)
+- 2026-12-02 · avatar.crawl_hip_h / crawl_chest_h · 0.24 / 0.29 → 0.32 / 0.37 · D-027 knees and hands sank 4–5 cm into the floor
+- 2026-12-02 · avatar.hand_contact_h / knee_contact_h (new; were 0.035 / 0.045 in code) · → 0.081 / 0.075 · D-027 calibrated so the mesh touches the floor
+- 2026-12-02 · avatar.shin_rise / toe_rise (new) · toes pointed down → 0.05 / 0.35 · D-027 toes dug 9 cm into the floor
+- 2026-12-02 · avatar.crawl_fall_pitch / crawl_fall_roll (new; were 1.35 in code) · → 0.5 / 1.2 · D-027 face-plant turned into a headstand once the floor held the head
+- 2026-12-02 · floor.cell_m / step_max_m / max_h_m (new) · → 0.04 / 0.05 / 0.6 · D-027 floor height map
+- 2026-12-02 · rooms.baby_room floor_color · #BFE3F5 → #F0E4D3 · D-028 nursery: light wood floor under pastel walls (blue read grey and the first wood tone read peach under the warm light)

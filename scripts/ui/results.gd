@@ -1,6 +1,13 @@
 class_name ResultsScreen
 extends Control
-## Polaroid-style results card (MC-13, A-12_polaroid_frame) showing run stats and stars.
+## Polaroid-style results card showing run stats and stars. The stars are drawn as polygons:
+## the default font has no star glyphs and the web build has no system font fallback.
+
+const STAR_GOLD := Color("#F5C84C")
+const STAR_EMPTY := Color("#E8D9C0")
+const STAR_OUTLINE := Color("#4A3428")
+const STAR_RADIUS := 24.0
+const STAR_GAP := 64.0
 
 @onready var stars_label: Label = $PolaroidCard/VBox/StarsLabel
 @onready var reaction_label: Label = $PolaroidCard/VBox/ReactionLabel
@@ -8,8 +15,13 @@ extends Control
 @onready var play_again_btn: Button = $PolaroidCard/VBox/Buttons/PlayAgainButton
 @onready var title_btn: Button = $PolaroidCard/VBox/Buttons/TitleButton
 
+var _stars: int = 0
+
 
 func _ready() -> void:
+	stars_label.text = ""
+	stars_label.custom_minimum_size.y = STAR_RADIUS * 2.0 + 8.0
+	stars_label.draw.connect(_draw_stars)
 	play_again_btn.pressed.connect(func() -> void:
 		EventBus.restart_requested.emit()
 	)
@@ -19,27 +31,38 @@ func _ready() -> void:
 
 
 func populate(stars: int) -> void:
-	var star_str := ""
-	for i in range(3):
-		star_str += "★ " if i < stars else "☆ "
-	stars_label.text = star_str.strip_edges()
+	_stars = stars
+	stars_label.queue_redraw()
 
 	match stars:
 		3:
-			reaction_label.text = "\"Walked all the way! Superstar Bean!\""
+			reaction_label.text = "\"You ran all the way! Superstar Bean!\""
 		2:
 			reaction_label.text = "\"Look at those big brave steps!\""
 		_:
-			reaction_label.text = "\"You made it to our arms!\""
+			reaction_label.text = "\"You made it to my arms!\""
 
 	var t_val: float = GameState.elapsed_time_sec
 	var mins: int = int(t_val) / 60
 	var secs: float = fmod(t_val, 60.0)
-	stats_label.text = "Time %d:%04.1f  ·  Falls %d  ·  Bonks %d  ·  Milk %d  ·  Retries %d" % [
+	stats_label.text = "Time %d:%04.1f  ·  Falls %d  ·  Bonks %d  ·  Golden treasures %d/2" % [
 		mins,
 		secs,
 		GameState.falls,
 		GameState.bonks,
-		GameState.milk_collected,
-		GameState.retries,
+		GameState.treasures,
 	]
+
+
+func _draw_stars() -> void:
+	var mid: Vector2 = stars_label.size * 0.5
+	for i in range(3):
+		var c: Vector2 = mid + Vector2((i - 1) * STAR_GAP, 0.0)
+		var pts := PackedVector2Array()
+		for k in range(10):
+			var r: float = STAR_RADIUS if k % 2 == 0 else STAR_RADIUS * 0.45
+			var a: float = -PI * 0.5 + PI * float(k) / 5.0
+			pts.append(c + Vector2(cos(a), sin(a)) * r)
+		stars_label.draw_colored_polygon(pts, STAR_GOLD if i < _stars else STAR_EMPTY)
+		pts.append(pts[0])
+		stars_label.draw_polyline(pts, STAR_OUTLINE, 3.0, true)

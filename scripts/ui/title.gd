@@ -1,20 +1,22 @@
 class_name TitleScreen
 extends Control
-## Cozy title screen with a live 3D Bean preview (D-020), "Click to start" audio unlock,
-## Assist Mode toggle, Touch Controls selector, and visual controls cards (ART_AND_UI §7).
+## Cozy title screen: "Click to start" (also unlocks web audio), best time, controls card and a live
+## 3D Bean crawling with the real CrawlSim + BabyAvatar (diagonal gait loop, no collision).
 
-const PREVIEW_CAM_POS := Vector3(0.6, 0.85, 1.9)
-const PREVIEW_LOOK_AT := Vector3(0.1, 0.22, 0.0)
-const PREVIEW_STEP_SEC := 0.55
+const CAM_OFFSET := Vector3(0.7, 0.8, 1.45)
+const LOOK_OFFSET := Vector3(0.05, 0.14, 0.0)
+const GAIT_PAIRS: Array = [[true, false, false, true], [false, true, true, false]]  # LH+RK, RH+LK
+const GAIT_LIFT_SEC := 0.24
+const GAIT_REST_SEC := 0.12
+const LOOP_DIST_M := 1.2
 
 @onready var play_btn: Button = $CenterBox/ButtonsRow/PlayButton
-@onready var assist_check: CheckButton = $CenterBox/OptionsRow/AssistToggle
-@onready var touch_btn: Button = $CenterBox/OptionsRow/TouchModeButton
 @onready var best_time_label: Label = $CenterBox/BestTimeLabel
-@onready var bean_preview: LimbRig = $BeanPreview/Rig
-@onready var bean_3d: Baby3D = $BeanPreview/Viewport/Baby3D
+@onready var viewport: SubViewport = $BeanPreview/Viewport
 @onready var bean_cam: Camera3D = $BeanPreview/Viewport/Camera3D
 
+var _crawl := CrawlSim.new()
+var _avatar: BabyAvatar
 var _t: float = 0.0
 
 
@@ -24,39 +26,36 @@ func _ready() -> void:
 		AudioDirector.play(&"milk")
 		EventBus.restart_requested.emit()
 	)
-	assist_check.button_pressed = GameState.assist_enabled
-	assist_check.toggled.connect(func(on: bool) -> void:
-		GameState.set_assist_enabled(on)
-	)
-	touch_btn.pressed.connect(_cycle_touch_mode)
-	_refresh_labels()
-	bean_preview.set_stage(&"crawl")
-	bean_3d.bind_preview(bean_preview, Config.view_3d().get("baby", {}))
-	bean_cam.look_at_from_position(PREVIEW_CAM_POS, PREVIEW_LOOK_AT, Vector3.UP)
-
-
-func _cycle_touch_mode() -> void:
-	var nxt: int = (GameState.touch_controls_mode + 1) % 3
-	GameState.set_touch_controls_mode(nxt)
-	_refresh_labels()
+	refresh()
+	var d: Dictionary = HouseConfig.data()
+	_crawl.setup(d.get("crawl", {}), null, Vector2.ZERO, 0.0)
+	_avatar = BabyAvatar.new()
+	viewport.add_child(_avatar)
+	_avatar.setup(d.get("avatar", {}), d.get("crawl", {}), d.get("run", {}))
+	_place_camera()
 
 
 func refresh() -> void:
-	assist_check.button_pressed = GameState.assist_enabled
-	_refresh_labels()
-
-
-func _refresh_labels() -> void:
-	var mode_names: Array[String] = ["Auto", "On", "Off"]
-	touch_btn.text = "Touch Controls: %s" % mode_names[GameState.touch_controls_mode]
 	if GameState.best_time_sec > 0.0:
 		best_time_label.text = "Best Time: %.1f s" % GameState.best_time_sec
 	else:
-		best_time_label.text = "Reach Mama & Papa before naptime!"
+		best_time_label.text = "Reach Mama before naptime!"
 
 
 func _process(delta: float) -> void:
 	_t += delta
-	if fmod(_t, PREVIEW_STEP_SEC) < delta:
-		var side: int = -1 if int(_t / PREVIEW_STEP_SEC) % 2 == 0 else 1
-		bean_preview.animate_step(side, &"perfect", 3)
+	var cycle: float = GAIT_LIFT_SEC + GAIT_REST_SEC
+	var k: int = int(_t / cycle)
+	var lifting: bool = fmod(_t, cycle) < GAIT_LIFT_SEC
+	var lifts: Array = GAIT_PAIRS[k % 2] if lifting else [false, false, false, false]
+	_crawl.step(delta, lifts, _crawl.pos + _crawl.forward())
+	_crawl.events.clear()
+	if _crawl.pos.length() > LOOP_DIST_M:
+		_crawl.reset_pose(Vector2.ZERO, 0.0)
+	_avatar.show_crawl(_crawl, delta)
+	_place_camera()
+
+
+func _place_camera() -> void:
+	var at := Vector3(_crawl.pos.x, 0.0, _crawl.pos.y)
+	bean_cam.look_at_from_position(at + CAM_OFFSET, at + LOOK_OFFSET, Vector3.UP)

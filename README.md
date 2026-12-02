@@ -1,168 +1,121 @@
 # Baby First Step
 
-A warm, wobbly 2D rhythm-balance game built with **Godot 4.7.2** for the *"Back to Basic"* theme.  
-Alternate two hand buttons in rhythm to crawl, pull up, stand, and walk across three depth lanes from the Bedroom to Mama and Papa's arms before your milk energy runs out.
+A warm, wobbly 3D physics-balance game built with **Godot 4.7.2** for the *"Back to Basic"* theme.
+Bean wants Mama. Crawl out of your room limb by limb, pull up at the end of the hallway, and run, arms flailing, into the living room and into her arms. Two golden treasures hide in the parents' room and the kitchen.
 
 ---
 
 ## Controls
 
-| Action | Keyboard A | Keyboard B | Gamepad | Touch HUD (Mobile / `Auto`) |
-|---|---|---|---|---|
-| **Left Hand** | `A` | `←` | `L1` / `LT` | `L HAND` |
-| **Right Hand** | `D` | `→` | `R1` / `RT` | `R HAND` |
-| **Lane Back (Wall)** | `W` | `↑` | `D-pad Up` / Left Stick Up | `▲ BACK` |
-| **Lane Front (Camera)** | `S` | `↓` | `D-pad Down` / Left Stick Down | `▼ FRONT` |
-| **Brace & Steady** | `Space` *(hold)* | `Space` *(hold)* | `A` *(hold)* | `BRACE` *(hold)* |
-| **Pause** | `Esc` | `Esc` | `Start` | Top-right `\|\|` |
+| Phase | Input | Effect |
+|---|---|---|
+| **Crawl** (Bean's room → last third of the hallway) | hold `Q` / `E` / `A` / `D` | lift left hand / right hand / left knee / right knee; release to put it down |
+| | mouse | where the lifted limb reaches |
+| **Run** (last third of the hallway → Mama) | tap `A` / `D` in turn | stride (same leg twice or mashing kicks your balance) |
+| | hold `Q` / `E` | throw out the left / right arm and lean that way; both = steady but slower |
+| | mouse | where Bean runs |
+| Any | `Esc` | pause / resume |
 
-> **Dev Debug Hotkeys (debug/editor runs only):** `F1` toggle debug HUD · `F2` +25 energy · `F3` teleport to next room · `F4` toggle Assist Mode · `F5` reload `data/balance_and_levels.json`.
+Gamepad: L1/R1 = hands/arms, L2/R2 = knees/legs, left stick aims. On the floor, the support polygon and centre of mass (crawl) or the lean ring (run) turn red before a fall.
+
+Golden Pacifier (parents' room): energy drains 45 % slower. Golden Baby Shoes (kitchen): +30 % speed.
 
 ---
 
 ## Project Layout
 
-- `baby-first-step/` — Godot 4.7 project root (`project.godot`, `export_presets.cfg`, `scenes/`, `scripts/`, `data/balance_and_levels.json`, `assets/audio/`, `tests/`, `tools/`).
-- `../GDD.md` — Consolidated Game Design Document.
-- `../TDD.md` — Consolidated Technical Design Document.
-- `../README.md` — External run & build guide.
+- `project.godot`, `export_presets.cfg`, `default_bus_layout.tres`
+- `data/house.json`: every tuning number and the floor plan (rooms, doors, props, Mama, items, scoring)
+- `scripts/core/`: `EventBus`, `GameState` autoloads; `scripts/audio/audio_director.gd`
+- `scripts/house/`: the game (crawl/run sims, collision, house builder, iso camera, cutaway, avatar, HUD, level); `nursery_kit.gd` builds the nursery props from data (`"kit"` props)
+- `scripts/ui/`: title, pause menu, results; `assets/ui/cozy_theme.tres`: button theme
+- `scenes/`: `main.tscn`, `house/house.tscn`, `title.tscn`, `pause_menu.tscn`, `results.tscn`
+- `shaders/world_cutout.gdshader`: hides walls between the camera and Bean
+- `data/floor_bake.res`: baked floor data (rug heights, furniture colliders, floor colliders of Bean and Mama); rebuild with `tools/bake_floor.gd`
+- `tests/`: `house_tests.gd` (headless), `house_capture.gd` (windowed screenshots)
+- `tools/`: `bake_floor.gd`, `generate_audio.py`, model inspection helpers
+- `../MapLayout.png`: the floor plan; `../GDD.md`, `../TDD.md`: design docs
 
 ---
 
-## 1. Running Locally (Desktop & Godot Editor)
+## 1. Running Locally
 
-### Prerequisites
-- **Godot 4.7+** (verified on `Godot 4.7.2.stable` with Compatibility renderer)
-- **Python 3** (optional, for balance checks and regenerating WAV audio)
+Prerequisites: **Godot 4.7+** (verified on `4.7.2.stable`, Compatibility renderer). Python 3 only to regenerate audio.
 
-### Open & Play in Godot Editor
 ```bash
-godot --path /home/ramirez/GodotGames/baby-first-step --editor
-```
-Double-click `scenes/world/world.tscn` (full 3-room level + Baby + hazards), `scenes/main.tscn` (Title & UI layers), or `scenes/baby/baby.tscn` in the FileSystem dock to view and edit scenes directly in the **2D** workspace. Press **F5** (Run Project) inside Godot Editor, or launch directly from CLI:
-```bash
-godot --path /home/ramirez/GodotGames/baby-first-step
+godot --path /home/ramirez/GodotGames/FP-TPG/BabyFirstWalk --editor
 ```
 
-### Run Automated Tests & Checks
+Press **F5** to play from the title, or open `scenes/house/house.tscn` and press **F6** to start in the house directly.
+
+### Tests
+
 ```bash
-cd /home/ramirez/GodotGames/baby-first-step
+cd /home/ramirez/GodotGames/FP-TPG/BabyFirstWalk
+```
 
-# 1. Validate JSON balance, energy budget, and Python wobble sims
-python3 tools/balance_check.py
+Headless tests (collision, crawl/run physics, layout data, scoring, floor contact, title → Mama → results flow):
 
-# 2. Run all 69 Godot headless unit + scene acceptance tests
-godot --headless --path . -s res://tests/run_tests.gd
+```bash
+godot --headless --path . -s res://tests/house_tests.gd
+```
 
-# 3. Headless smoke test (120 frames)
-godot --headless --path . --quit-after 120
+Re-bake the floor data after changing rooms, props, doors, walls, the `floor` settings in `data/house.json`, or the baby / Mama models (the tests fail when the bake is stale):
 
-# (Optional) Regenerate all 29 PCM WAV audio files or rebuild .tscn scenes from JSON
-python3 tools/generate_audio.py
-godot --headless --path . -s res://tools/build_scenes.gd
+```bash
+godot --headless --path . -s res://tools/bake_floor.gd
+```
+
+Headless smoke run:
+
+```bash
+godot --headless --path . --quit-after 240
+```
+
+Windowed screenshots (add `poses` after the folder for a close-up pose sheet, or `room` for Bean's room):
+
+```bash
+godot --path . --resolution 1280x720 -s res://tests/house_capture.gd -- /tmp/bean_shots
 ```
 
 ---
 
 ## 2. Building & Deploying for Web (HTML5 / itch.io)
 
-The project already includes a pre-configured `"Web"` preset in `export_presets.cfg` with:
-- Compatibility renderer (`gl_compatibility`)
-- Single-threaded export (`variant/thread_support=false`) so itch.io works **without** SharedArrayBuffer / cross-origin isolation headers
-- `*.json` explicitly included in `include_filter` so `data/balance_and_levels.json` loads in exported builds
+The `"Web"` preset in `export_presets.cfg` uses:
+- the Compatibility renderer (`gl_compatibility`), WebGL2
+- a single-threaded export (`variant/thread_support=false`), so itch.io works **without** SharedArrayBuffer / cross-origin isolation headers
+- `include_filter="*.json"`, so `data/house.json` ships in the build
 
-### Step 1: Install Godot 4.7.2 Export Templates
-In Godot Editor:
-1. Open **Editor → Manage Export Templates…**
-2. Click **Download and Install** for your installed Godot version (`4.7.2.stable`).
-*(Alternatively on Linux, install from the official Godot release `.tpz` into `~/.local/share/godot/export_templates/4.7.2.stable/`.)*
+### Step 1: Install the Godot 4.7.2 export templates
+**Editor → Manage Export Templates… → Download and Install** (or unpack the official `.tpz` into `~/.local/share/godot/export_templates/4.7.2.stable/`).
 
-### Step 2: Export the Web Build
-**Via CLI:**
+### Step 2: Export
 ```bash
-cd /home/ramirez/GodotGames/baby-first-step
-mkdir -p build/web
-godot --headless --path . --export-release "Web" build/web/index.html
+cd /home/ramirez/GodotGames/FP-TPG/BabyFirstWalk && mkdir -p build/web && godot --headless --path . --export-release "Web" build/web/index.html
 ```
-**Or via Godot Editor:** **Project → Export… → Web → Export Project…** → save to `build/web/index.html`.
+Or **Project → Export… → Web → Export Project…** → `build/web/index.html`.
 
-### Step 3: Test Locally Over HTTP
-> Browsers block WebAssembly/fetch over `file://` URLs. Always serve `build/web/` via a local HTTP server:
+### Step 3: Test over HTTP
+Browsers block WebAssembly over `file://`; serve the folder:
 ```bash
-cd /home/ramirez/GodotGames/baby-first-step/build/web
-python3 -m http.server 8060
+cd /home/ramirez/GodotGames/FP-TPG/BabyFirstWalk/build/web && python3 -m http.server 8060
 ```
-Open `http://localhost:8060` in Chrome/Firefox and click **"Click to Start & Play!"** (required by browser autoplay policy to unlock WebAudio).
+Open `http://localhost:8060` and click **"Click to Start & Play!"** (unlocks WebAudio).
 
 ### Step 4: Upload to itch.io
-1. Zip the contents of `build/web/` so `index.html` is at the **root** of the archive:
-   ```bash
-   cd /home/ramirez/GodotGames/baby-first-step/build/web
-   zip -r ../baby-first-step-web.zip .
-   ```
-2. On itch.io, set **Kind of project = HTML**, upload `baby-first-step-web.zip`, check **"This file will be played in the browser"**, set viewport dimensions to `1280 × 720` (fullscreen button enabled). Because `variant/thread_support=false` is enabled, **SharedArrayBuffer support does not need to be toggled on**.
-
----
-
-## 3. Building for Mobile (Android & iOS)
-
-The game supports automatic landscape touch controls (`D-014`) via `scripts/ui/touch_controls.gd`. When running on Android or iOS, `TouchControls: Auto` automatically displays ergonomic `▲ BACK`, `▼ FRONT`, `BRACE`, `L HAND`, and `R HAND` buttons.
-
-### A. Android (`.apk` / Google Play `.aab`)
-
-#### Prerequisites
-1. **Godot 4.7.2 Export Templates** installed (see Web Step 1).
-2. **Android SDK** (Command-line Tools, Platform-Tools `adb`, Build-Tools, NDK) + **OpenJDK 17** (`JAVA_HOME` configured).
-3. Configure paths once in **Godot Editor → Editor Settings → Export → Android**:
-   - **Android SDK Path** (e.g., `~/Android/Sdk`)
-   - **Java SDK Path** (JDK 17)
-   - **Debug Keystore** (generate with `keytool -keyalg RSA -genkeypair -alias androiddebugkey -keypass android -keystore debug.keystore -storepass android -dname "CN=Android Debug,O=Android,C=US" -validity 9999`)
-
-#### Export Debug/Test APK
 ```bash
-cd /home/ramirez/GodotGames/baby-first-step
-mkdir -p build/android
-godot --headless --path . --export-debug "Android" build/android/BabyFirstStep-debug.apk
+cd /home/ramirez/GodotGames/FP-TPG/BabyFirstWalk/build/web && zip -r ../baby-first-step-web.zip .
 ```
-*(Or use **Project → Export… → Android → Export Project…** in the Editor.)*
+On itch.io: **Kind of project = HTML**, upload the zip, tick **"This file will be played in the browser"**, viewport `1280 × 720` with the fullscreen button. SharedArrayBuffer support is not needed.
 
-Install onto a USB-debugging Android device:
-```bash
-adb install -r build/android/BabyFirstStep-debug.apk
-```
-
-#### Export Release AAB (Google Play)
-1. In **Project → Export… → Android**:
-   - Set **Gradle Build → Use Gradle Build** = `On` and **Export Format** = `Export AAB` (requires running **Project → Install Android Build Template…** once).
-   - Provide your release `.keystore`, alias, and password under **Keystore → Release**.
-2. Export via Editor or:
-   ```bash
-   godot --headless --path . --export-release "Android" build/android/BabyFirstStep.aab
-   ```
-
-### B. iOS (macOS + Xcode)
-
-#### Prerequisites
-- A **Mac running macOS** with **Xcode** installed and an Apple Developer account (free personal team works for local device testing; paid program required for App Store / TestFlight).
-- Godot 4.7.2 Export Templates installed on macOS.
-
-#### Export Xcode Project & Build
-1. Open the project in Godot on macOS.
-2. Go to **Project → Export… → iOS**:
-   - Verify **Bundle Identifier** (`com.babyfirststep.game` or your own unique reverse-DNS ID).
-   - Enter your **App Store Team ID** under **Application → App Store Team ID**.
-3. Click **Export Project…** to generate `build/ios/BabyFirstStep.xcodeproj` (or `.ipa` via Xcode archive):
-   ```bash
-   mkdir -p build/ios
-   godot --headless --path . --export-release "iOS" build/ios/BabyFirstStep.ipa
-   ```
-4. Open the generated `.xcodeproj` in **Xcode**, select your connected iPhone/iPad (landscape orientation is pre-configured), verify **Signing & Capabilities**, and press **Run (`Cmd + R`)** or **Product → Archive** for TestFlight/App Store distribution.
+> Android and iOS presets are still in `export_presets.cfg`, but the game has no touch controls; it is built for desktop browsers.
 
 ---
 
 ## Troubleshooting
 
-- **JSON not found in exported build:** Verify `include_filter="*.json"` is present in `export_presets.cfg` (or *Resources → Filters to export non-resource files/folders* in the Export dialog).
-- **No sound in Web browser:** Always serve `build/web/` over `http://` (not `file://`) and start via the **"Click to Start & Play!"** button so the browser unlocks the AudioContext.
-- **Headless sandbox write error on Linux:** If running Godot in a restricted sandbox where `~/.local/share/godot` is read-only, set `XDG_DATA_HOME=/tmp/godot_data XDG_CONFIG_HOME=/tmp/godot_cfg XDG_CACHE_HOME=/tmp/godot_cache` before invoking `godot --headless`.
-- **Testing touch HUD on desktop:** On the Title Screen or Pause Menu, click **Touch Controls: Auto** until it reads **Touch Controls: On**.
+- **JSON not found in an exported build:** check `include_filter="*.json"` in `export_presets.cfg`.
+- **No sound in the browser:** serve over `http://` and start with the **"Click to Start & Play!"** button.
+- **Boxes instead of symbols in the web build:** the web build has no system font fallback; keep UI text ASCII (or bundle a font).
+- **Headless sandbox write error on Linux:** set `XDG_DATA_HOME=/tmp/godot_data XDG_CONFIG_HOME=/tmp/godot_cfg XDG_CACHE_HOME=/tmp/godot_cache` before `godot --headless`.
