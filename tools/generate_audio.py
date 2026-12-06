@@ -168,13 +168,6 @@ def synth_sfx() -> None:
         pat[i] += 0.32 * math.exp(-t / 0.025) * math.sin(2.0 * math.pi * (170.0 - 70.0 * t * 8.0) * t)
     write_wav("step_crawl.wav", pat)
 
-    # Step stand: crisp pit-pat
-    stand = gen_noise_burst(0.10, 220.0, 1400.0, 0.022, 0.38, 2)
-    for i in range(len(stand)):
-        t = i / SAMPLE_RATE
-        stand[i] += 0.35 * math.exp(-t / 0.022) * math.sin(2.0 * math.pi * (280.0 - 90.0 * t * 10.0) * t)
-    write_wav("step_stand.wav", stand)
-
     # Step walk: wooden floor tap
     walk = gen_noise_burst(0.09, 300.0, 2200.0, 0.018, 0.35, 3)
     for i in range(len(walk)):
@@ -207,15 +200,6 @@ def synth_sfx() -> None:
         env = min(1.0, t / 0.005) * math.exp(-t / 0.07)
         bonk.append(0.6 * env * (math.sin(2.0 * math.pi * f * t) + 0.3 * math.sin(4.0 * math.pi * f * t)))
     write_wav("bonk.wav", bonk)
-
-    # Spin (vacuum / cat dizzy whir)
-    spin = []
-    for i in range(int(0.42 * SAMPLE_RATE)):
-        t = i / SAMPLE_RATE
-        f = 340.0 + 180.0 * math.sin(2.0 * math.pi * 8.5 * t)
-        env = min(1.0, t / 0.02) * math.exp(-t / 0.18)
-        spin.append(0.45 * env * math.sin(2.0 * math.pi * f * t))
-    write_wav("spin.wav", spin)
 
     # Milk pop (cheerful ascending bubble pop + chime)
     milk = []
@@ -250,24 +234,9 @@ def synth_sfx() -> None:
         yawn.append(0.38 * env * (0.75 * math.sin(2.0 * math.pi * f * t) + 0.25 * math.sin(2.0 * math.pi * f * 2.0 * t)))
     write_wav("yawn.wav", yawn)
 
-    # Lane shift swoosh
-    lane_shift = gen_noise_burst(0.14, 350.0, 2000.0, 0.045, 0.35, 11)
-    write_wav("lane_shift.wav", lane_shift)
-
-    # Brace sit cushion thump
-    brace = []
-    for i in range(int(0.14 * SAMPLE_RATE)):
-        t = i / SAMPLE_RATE
-        f = 190.0 - 80.0 * (t / 0.14)
-        brace.append(0.45 * math.exp(-t / 0.045) * math.sin(2.0 * math.pi * f * t))
-    write_wav("brace_sit.wav", brace)
-
-    # Event tick / fail / complete
+    # Event tick / complete
     tick = [0.38 * math.exp(-(i / SAMPLE_RATE) / 0.03) * math.sin(2.0 * math.pi * 660.0 * (i / SAMPLE_RATE)) for i in range(int(0.10 * SAMPLE_RATE))]
     write_wav("event_tick.wav", tick)
-
-    ev_fail = [0.42 * math.exp(-(i / SAMPLE_RATE) / 0.07) * math.sin(2.0 * math.pi * (240.0 - 90.0 * (i / SAMPLE_RATE) / 0.18) * (i / SAMPLE_RATE)) for i in range(int(0.18 * SAMPLE_RATE))]
-    write_wav("event_fail.wav", ev_fail)
 
     ev_done = [0.0] * int(0.48 * SAMPLE_RATE)
     for idx, f in enumerate((523.25, 659.25, 783.99, 1046.5)):
@@ -285,35 +254,39 @@ def synth_sfx() -> None:
         flash[i] += 0.30 * math.exp(-t / 0.03) * math.sin(2.0 * math.pi * 1400.0 * t)
     write_wav("camera_flash.wav", flash)
 
-    # Hazard tells
-    # Ball rumble
-    ball = []
-    for i in range(int(0.40 * SAMPLE_RATE)):
-        t = i / SAMPLE_RATE
-        env = math.sin(math.pi * t / 0.40)
-        ball.append(0.45 * env * (math.sin(2.0 * math.pi * 82.0 * t) + 0.5 * math.sin(2.0 * math.pi * 124.0 * t)))
-    write_wav("tell_ball.wav", ball)
 
-    # Vacuum hum
-    vac = []
-    for i in range(int(0.45 * SAMPLE_RATE)):
+def synth_cat() -> None:
+    # D-030 Mochi the cat. Meow: pitch rises then falls while the vowel opens (more upper harmonics
+    # in the middle), light vibrato. Hiss: band-passed noise with a soft "pff" start.
+    meow = []
+    dur = 0.6
+    phase = 0.0
+    for i in range(int(dur * SAMPLE_RATE)):
         t = i / SAMPLE_RATE
-        env = math.sin(math.pi * t / 0.45)
-        vac.append(0.32 * env * (0.6 * math.sin(2.0 * math.pi * 140.0 * t) + 0.3 * math.sin(2.0 * math.pi * 280.0 * t)))
-    write_wav("tell_vacuum.wav", vac)
+        p = t / dur
+        f = 520.0 + 360.0 * math.sin(math.pi * min(1.0, p * 1.25)) - 120.0 * p
+        f *= 1.0 + 0.02 * math.sin(2.0 * math.pi * 7.0 * t)
+        phase += 2.0 * math.pi * f / SAMPLE_RATE
+        open_v = math.sin(math.pi * p)  # vowel opening: "mi-AA-ow"
+        sig = (
+            0.55 * math.sin(phase)
+            + (0.18 + 0.25 * open_v) * math.sin(2.0 * phase)
+            + (0.06 + 0.18 * open_v) * math.sin(3.0 * phase)
+            + 0.06 * open_v * math.sin(4.0 * phase)
+        )
+        env = min(1.0, t / 0.05) * min(1.0, (dur - t) / 0.12)
+        meow.append(0.42 * env * sig)
+    write_wav("cat_meow.wav", meow)
 
-    # Cat meow
-    cat = []
-    for i in range(int(0.38 * SAMPLE_RATE)):
+    hiss = gen_noise_burst(0.38, 2500.0, 7000.0, 0.16, 0.5, 31)
+    for i in range(len(hiss)):
         t = i / SAMPLE_RATE
-        f = 520.0 + 260.0 * math.sin(math.pi * t / 0.38)
-        env = min(1.0, t / 0.04) * math.sin(math.pi * t / 0.38)
-        cat.append(0.45 * env * (0.7 * math.sin(2.0 * math.pi * f * t) + 0.25 * math.sin(2.0 * math.pi * 2.0 * f * t)))
-    write_wav("tell_cat.wav", cat)
+        hiss[i] *= min(1.0, t / 0.03)
+    write_wav("cat_hiss.wav", hiss)
 
-    # Puddle splash
-    puddle = gen_noise_burst(0.18, 400.0, 3200.0, 0.055, 0.45, 33)
-    write_wav("tell_puddle.wav", puddle)
+
+# AudioDirector.PARENT_CALL_PATHS uses these (3 was Papa's register, 5 was never used).
+PARENT_CALLS_USED = (1, 2, 4, 6)
 
 
 def synth_parent_calls() -> None:
@@ -327,6 +300,8 @@ def synth_parent_calls() -> None:
         [(270.0, 360.0, 0.30), (340.0, 400.0, 0.26)],
     ]
     for idx, syllables in enumerate(contours, start=1):
+        if idx not in PARENT_CALLS_USED:
+            continue
         out = []
         for f0, f1, dur in syllables:
             n = int(dur * SAMPLE_RATE)
@@ -349,6 +324,7 @@ def synth_parent_calls() -> None:
 def main() -> None:
     synth_music_layers()
     synth_sfx()
+    synth_cat()
     synth_parent_calls()
     files = sorted(f for f in os.listdir(OUT_DIR) if f.endswith(".wav"))
     total_bytes = sum(os.path.getsize(os.path.join(OUT_DIR, f)) for f in files)

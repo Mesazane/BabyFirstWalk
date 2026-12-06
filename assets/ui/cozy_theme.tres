@@ -1,0 +1,59 @@
+[gd_resource type="Theme" format=3]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_5g8pn"]
+content_margin_left = 14.0
+content_margin_top = 8.0
+content_margin_right = 14.0
+content_margin_bottom = 8.0
+bg_color = Color(0.64705884, 0.89411765, 0.8235294, 1)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0.2901961, 0.20392157, 0.15686275, 1)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_qc5rg"]
+content_margin_left = 14.0
+content_margin_top = 8.0
+content_margin_right = 14.0
+content_margin_bottom = 8.0
+bg_color = Color(0.56078434, 0.8392157, 0.7607843, 1)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0.2901961, 0.20392157, 0.15686275, 1)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_bikpg"]
+content_margin_left = 14.0
+content_margin_top = 8.0
+content_margin_right = 14.0
+content_margin_bottom = 8.0
+bg_color = Color(0.44313726, 0.74509805, 0.6627451, 1)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0.2901961, 0.20392157, 0.15686275, 1)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+
+[resource]
+Button/colors/font_color = Color(0.2901961, 0.20392157, 0.15686275, 1)
+Button/colors/font_focus_color = Color(0.2901961, 0.20392157, 0.15686275, 1)
+Button/colors/font_hover_color = Color(0.2901961, 0.20392157, 0.15686275, 1)
+Button/colors/font_pressed_color = Color(0.2901961, 0.20392157, 0.15686275, 1)
+Button/styles/focus = SubResource("StyleBoxFlat_5g8pn")
+Button/styles/hover = SubResource("StyleBoxFlat_5g8pn")
+Button/styles/normal = SubResource("StyleBoxFlat_qc5rg")
+Button/styles/pressed = SubResource("StyleBoxFlat_bikpg")

@@ -21,16 +21,10 @@ buses/default_bus_layout="uid://ba0803vjvscdt"
 
 [autoload]
 
-Config="*res://scripts/core/config.gd"
 EventBus="*res://scripts/core/event_bus.gd"
 GameState="*res://scripts/core/game_state.gd"
 AudioDirector="*res://scripts/audio/audio_director.gd"
-BeckettRuntime="*uid://do68dqybesb7r"
-
-[beckett]
-
-effort_schema=2
-dock_revealed=true
+InputDevice="*res://scripts/core/input_device.gd"
 
 [display]
 
@@ -38,9 +32,9 @@ window/size/viewport_width=1280
 window/size/viewport_height=720
 window/stretch/mode="canvas_items"
 
-[editor_plugins]
+[gui]
 
-enabled=PackedStringArray("res://addons/beckett/plugin.cfg")
+theme/custom="res://assets/ui/cozy_theme.tres"
 
 [layer_names]
 
@@ -59,3 +53,22 @@ enabled=PackedStringArray("res://addons/beckett/plugin.cfg")
 rendering_device/driver.windows="d3d12"
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
+
+[shader_globals]
+
+cut_focus={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
+cut_to_camera={
+"type": "vec3",
+"value": Vector3(0, 1, 0)
+}
+cut_room={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+cut_params={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}

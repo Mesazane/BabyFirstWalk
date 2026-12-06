@@ -1,6 +1,6 @@
 # PLAN.md — Baby First Step
 
-> **How to use:** work milestones in order. Tick `[x]` when done and update `STATE.md`. A *block* ≈ one focused work session (~3–4 h of agent+human time). Tasks reference spec IDs from `docs/mechanics/MECHANIC_CORE_LOOP.md`.
+> **How to use:** work milestones in order. Tick `[x]` when done and update `STATE.md`. A *block* ≈ one focused work session (~3–4 h of agent+human time). M0–M7 task IDs referred to the lane-mode spec (`docs/`, removed in D-026); house mode is tracked in M8 and `DECISIONS.md` D-025+.
 > **Hard checkpoint:** **First Playable (end of M3)** — the whole route can be completed with grey-box art. If M3 is not done by the halfway point of the jam, apply the cut order immediately.
 
 ## Time-box Presets (pick one and write it in STATE.md)
@@ -119,6 +119,17 @@ Goal: stepping, wobble, falling and energy feel right in a flat grey-box room (l
 - [ ] M7-7 *(optional)* HUD balance indicator (2-axis dot) if falls feel unexplained.
 - [x] M7-9 Hazards and milk collide by their real sideways width (`lateral_width_px`), not whole rows; static blocks are side walls; 3D props sized from the same values (`D-021`).
 - [x] M7-8 Remove the 2D view entirely (`D-020`): world built from JSON only, hazard/pickup scenes reduced to collision, `LimbRig` = animation state, 3D Bean on the title screen, `view_3d.enabled` toggle and `tools/build_scenes.gd` deleted.
+
+## M8 — House Mode (human request, D-025 / D-026)
+
+- [x] M8-1 `data/house.json` floor plan from `../MapLayout.png`: Bean's room, hallway, parents' room, kitchen, living room; doors, walls, dioramas, colliders.
+- [x] M8-2 `CrawlSim` (per-limb Q/E/A/D + mouse, support polygon tipping) and `RunSim` (A/D strides, Q/E arm balance, inverted-pendulum lean).
+- [x] M8-3 Isometric camera, cutaway shader, balance gizmo, `BabyAvatar` IK posing, Mama turns on the call, golden pacifier / shoes, energy.
+- [x] M8-4 Remove the legacy lane mode and its tests/tools (`D-026`).
+- [x] M8-7 Floor collision (`D-027`): mesh-based floor colliders for Bean and Mama, floor height map (rugs), auto colliders for raised furniture, baked to `data/floor_bake.res`.
+- [x] M8-8 Bean's room as a nursery (`D-028`): procedural crib, mobile, changing table, rocker, toys, play mat, wall paint and decor.
+- [ ] M8-5 Human playtest: crawl reach/tip, run lean/arm strength, energy costs, camera size, star thresholds.
+- [ ] M8-6 Decide hazards for the house; confirm room/gold model licences (`CREDITS.md`).
 
 ---
 

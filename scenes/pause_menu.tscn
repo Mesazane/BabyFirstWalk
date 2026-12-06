@@ -59,36 +59,6 @@ layout_mode = 2
 theme_override_font_sizes/font_size = 24
 text = "Resume"
 
-[node name="AssistCheck" type="CheckButton" parent="Center/Panel/VBox"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.290196, 0.203922, 0.156863, 1)
-theme_override_font_sizes/font_size = 20
-text = "Assist Mode"
-
-[node name="ShakeCheck" type="CheckButton" parent="Center/Panel/VBox"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.290196, 0.203922, 0.156863, 1)
-theme_override_font_sizes/font_size = 20
-text = "Screen Shake"
-
-[node name="VignetteCheck" type="CheckButton" parent="Center/Panel/VBox"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.290196, 0.203922, 0.156863, 1)
-theme_override_font_sizes/font_size = 20
-text = "Wobble Vignette"
-
-[node name="SubtitlesCheck" type="CheckButton" parent="Center/Panel/VBox"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.290196, 0.203922, 0.156863, 1)
-theme_override_font_sizes/font_size = 20
-text = "Parent Voice Subtitles"
-
-[node name="TouchModeButton" type="Button" parent="Center/Panel/VBox"]
-custom_minimum_size = Vector2(0, 42)
-layout_mode = 2
-theme_override_font_sizes/font_size = 20
-text = "Touch Controls: Auto"
-
 [node name="VolumeRow" type="HBoxContainer" parent="Center/Panel/VBox"]
 layout_mode = 2
 

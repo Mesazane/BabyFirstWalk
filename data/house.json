@@ -1,0 +1,645 @@
+{
+  "_meta": {
+    "schema_version": 1,
+    "note": "House mode (D-025). Each wall line is drawn by exactly one room (its 'walls' list); colliders exist on every side of every room. World metres: +X = east, +Z = south (north = -Z), floor at y = 0. Room rects are [x0, z0, x1, z1]. Prop 'pos' is room-local metres from the room's north-west corner (x0, z0). 'colliders_frac' are [u0, v0, u1, v1] fractions of the room rect. Everything here is tuning data; code holds no level numbers."
+  },
+  "input": {
+    "_note": "Gameplay actions (D-029). L2 / R2 are read by HouseInput with hysteresis (see gamepad), not bound in the InputMap. aim_* = keyboard aim (arrows / IJKL) and D-pad.",
+    "limb_lh": {"keys": ["Q"], "joy": ["L1"]},
+    "limb_rh": {"keys": ["E"], "joy": ["R1"]},
+    "limb_lk": {"keys": ["A"], "joy": ["L2"]},
+    "limb_rk": {"keys": ["D"], "joy": ["R2"]},
+    "aim_up": {"keys": ["Up", "I"], "joy": ["DpadUp"]},
+    "aim_down": {"keys": ["Down", "K"], "joy": ["DpadDown"]},
+    "aim_left": {"keys": ["Left", "J"], "joy": ["DpadLeft"]},
+    "aim_right": {"keys": ["Right", "L"], "joy": ["DpadRight"]},
+    "call_mom": {"keys": ["Space"], "joy": ["A"]},
+    "pause": {"keys": ["Escape", "P"], "joy": ["Start"]}
+  },
+  "ui_input": {
+    "_note": "Added to Godot's built-in ui_* actions so every menu works with a controller (D-029).",
+    "ui_accept": {"joy": ["A"]},
+    "ui_cancel": {"joy": ["B"]}
+  },
+  "gamepad": {
+    "_note": "D-029. Trigger hysteresis: pressed at >= trigger_press, released at <= trigger_release. Sticks (left or right, any controller) use a radial dead zone. With no aim input Bean aims aim_forward_m straight ahead.",
+    "trigger_press": 0.55,
+    "trigger_release": 0.30,
+    "stick_dead_zone": 0.3,
+    "aim_stick_dist_m": 2.0,
+    "aim_forward_m": 1.5,
+    "mouse_min_move_px": 2.0
+  },
+  "prompts": {
+    "_note": "Button names shown in the HUD, the balance gizmo and menus for the last used device (D-029). ASCII only.",
+    "keyboard": {"limb_lh": "Q", "limb_rh": "E", "limb_lk": "A", "limb_rk": "D", "aim": "MOUSE / ARROWS", "call_mom": "SPACE", "pause": "ESC / P", "accept": "ENTER", "back": "ESC"},
+    "gamepad": {"limb_lh": "LB", "limb_rh": "RB", "limb_lk": "LT", "limb_rk": "RT", "aim": "STICK", "call_mom": "A", "pause": "START", "accept": "A", "back": "B"}
+  },
+  "call_mom": {
+    "_note": "D-029. Bean calls (bubble + giggle), Mama answers after reply_delay_sec with a hint for the room Bean is in and a floor arrow toward 'toward' (world x, z, or \"mom\") for arrow_sec.",
+    "cooldown_sec": 3.0,
+    "bubble": "Mama?",
+    "bubble_sec": 0.9,
+    "reply_delay_sec": 0.95,
+    "reply_sec": 2.6,
+    "arrow_sec": 2.4,
+    "arrow_len_m": 0.9,
+    "hints": {
+      "baby_room": {"text": "Mama: \"I'm in the living room, Bean! Come out of your room!\"", "toward": [9.32, 1.2]},
+      "corridor": {"text": "Mama: \"Down the hall, sweetie! I'm in the living room!\"", "toward": [1.97, -0.4]},
+      "parents": {"text": "Mama: \"Found something shiny? I'm in the living room!\"", "toward": [5.75, 1.2]},
+      "kitchen": {"text": "Mama: \"Not the kitchen, silly! Come to the living room!\"", "toward": [6.55, 0.4]},
+      "living": {"text": "Mama: \"Over here, Bean! Come to Mama!\"", "toward": "mom"}
+    },
+    "default_hint": {"text": "Mama: \"Bean? Mama's in the living room!\"", "toward": "mom"}
+  },
+  "start": {"pos": [9.6, 4.0], "yaw_deg": -90},
+  "phase_switch": {
+    "_note": "Crawl until the baby is in the corridor west of run_x (the last third of the corridor), then stand up and run.",
+    "room": "corridor",
+    "run_x": 3.87,
+    "stand_up_time": 1.6
+  },
+  "living_call": {"room": "living", "min_depth_m": 0.45, "turn_delay": 0.55, "turn_time": 0.9},
+  "goal": {"radius_m": 0.75, "results_delay": 2.2},
+  "stamina": {
+    "max": 100.0,
+    "plant_cost": 0.35,
+    "plant_cost_per_m": 2.0,
+    "stride_cost": 0.55,
+    "fall_cost": 7.0,
+    "regen_per_sec": 5.0,
+    "regen_delay": 1.1,
+    "exhausted_rest": 2.0,
+    "exhausted_refill": 65.0
+  },
+  "golden_items": {
+    "pacifier": {
+      "room": "parents",
+      "pos": [3.1, 3.45],
+      "model": "res://assets/models/gold/pacifier_emas.glb",
+      "max_extent_m": 0.24,
+      "label": "Golden Pacifier",
+      "effect": "Stamina drains 45% slower",
+      "stamina_cost_mult": 0.55,
+      "speed_mult": 1.0
+    },
+    "shoes": {
+      "room": "kitchen",
+      "pos": [3.0, 2.25],
+      "model": "res://assets/models/gold/sepatu_bayi_emas.glb",
+      "max_extent_m": 0.26,
+      "label": "Golden Baby Shoes",
+      "effect": "Speed +30%",
+      "stamina_cost_mult": 1.0,
+      "speed_mult": 1.3
+    },
+    "pickup_radius_m": 0.42
+  },
+  "crawl": {
+    "_note": "Sizes are world metres for the avatar at avatar.scale. Offsets are body-frame [forward, right] from the pelvis.",
+    "body_len": 0.22,
+    "shoulder_half": 0.11,
+    "hip_half": 0.065,
+    "hand_neutral": [0.26, 0.135],
+    "knee_neutral": [0.0, 0.1],
+    "hand_reach": 0.2,
+    "knee_reach": 0.15,
+    "hand_fwd_bias": 0.07,
+    "knee_fwd_bias": 0.06,
+    "limb_speed": 1.5,
+    "min_lift_time": 0.13,
+    "lift_height": 0.07,
+    "body_follow": 7.0,
+    "yaw_follow": 6.0,
+    "spine_steer": 0.6,
+    "com_fwd_frac": 0.55,
+    "support_margin": 0.035,
+    "tip_gain": 60.0,
+    "tip_recover": 40.0,
+    "tip_damp": 9.0,
+    "fall_dist": 0.11,
+    "fall_time": 1.5,
+    "body_radius": 0.13,
+    "limb_radius": 0.03,
+    "_pivot_note": "D-029 sharp turns: when the aim is more than pivot_min_deg off the heading, lifted limbs step onto a body turned by up to pivot_step_deg (and keep doing so until within pivot_exit_deg) about the point body_len * pivot_fwd_frac ahead of the pelvis. pivot_fwd_keep scales the forward bias kept while turning. Past pivot_latch_deg the turn side is latched (no left/right flip-flop near 180).",
+    "pivot_min_deg": 30.0,
+    "pivot_exit_deg": 6.0,
+    "pivot_step_deg": 40.0,
+    "pivot_fwd_frac": 0.5,
+    "pivot_fwd_keep": 0.5,
+    "pivot_latch_deg": 150.0
+  },
+  "run": {
+    "max_speed": 2.7,
+    "stride_impulse": 0.62,
+    "stride_len": 0.55,
+    "min_interval": 0.13,
+    "decel": 1.6,
+    "drag": 0.35,
+    "turn_rate": 3.2,
+    "turn_rate_speed_falloff": 0.25,
+    "both_arms_speed_mult": 0.72,
+    "instability": 3.2,
+    "damping": 2.2,
+    "both_arms_damping": 6.5,
+    "roll_kick": 0.75,
+    "roll_kick_jitter": 0.45,
+    "same_leg_roll_kick": 1.4,
+    "too_fast_pitch_kick": 1.3,
+    "stride_pitch_kick": 0.18,
+    "stride_catch": 0.45,
+    "pitch_speed_drift": 0.42,
+    "centrifugal": 0.38,
+    "arm_torque": 3.4,
+    "arms_pitch_torque": 1.6,
+    "ambient_noise": 0.35,
+    "fall_lean": 1.0,
+    "fall_time": 1.6,
+    "bonk_speed": 1.3,
+    "body_radius": 0.17,
+    "max_lean_deg": 34
+  },
+  "avatar": {
+    "_note": "Floor contact (D-027): *_contact_h = height of the hand / knee joint above the floor when that limb is planted, calibrated so the mesh just touches the floor. The avatar also lifts the whole body whenever any part of the posed mesh would go below the floor.",
+    "scale": 1.2,
+    "crawl_hip_h": 0.32,
+    "crawl_chest_h": 0.37,
+    "stand_hip_h": 0.44,
+    "hand_contact_h": 0.081,
+    "knee_contact_h": 0.075,
+    "hand_pitch": 0.35,
+    "shin_rise": 0.05,
+    "toe_rise": 0.35,
+    "crawl_fall_pitch": 0.5,
+    "crawl_fall_roll": 1.2,
+    "pose_smooth": 16.0,
+    "shadow_radius_m": 0.3
+  },
+  "floor": {
+    "_note": "D-027 floor height map rasterised from the room geometry. Surfaces up to step_max_m (rugs, mats) are floor that Bean, Mama and items stand on; anything higher (up to max_h_m) that no collider covers becomes an extra collider.",
+    "cell_m": 0.04,
+    "step_max_m": 0.05,
+    "max_h_m": 0.6,
+    "min_normal_y": 0.7
+  },
+  "camera": {
+    "pitch_deg": -35.264,
+    "yaw_deg": 45.0,
+    "distance_m": 30.0,
+    "crawl_size_m": 3.3,
+    "run_size_m": 5.2,
+    "goal_size_m": 4.0,
+    "follow_smooth": 5.0,
+    "zoom_smooth": 2.0,
+    "look_ahead_run_m": 0.8,
+    "near_m": 0.1,
+    "far_m": 80.0
+  },
+  "cutout": {
+    "_note": "Fragments above min_h that sit between the camera and the baby are dropped (radius_m). Every house wall south/east of the baby's room drops to a stub; for room models with baked walls, a strip of room_strip_m (or the room's cut_strip_m) along the room's south/east edge is cut too.",
+    "min_h": 0.32,
+    "radius_m": 0.85,
+    "room_strip_m": 0.16
+  },
+  "lighting": {
+    "sun_rot_deg": [-58, 28, 0],
+    "sun_energy": 0.75,
+    "sun_color": "#FFF1DC",
+    "shadows": false,
+    "ambient_color": "#FFF4E0",
+    "ambient_energy": 0.55,
+    "bg_color": "#3B3340"
+  },
+  "walls": {"height_m": 2.3, "thickness_m": 0.12, "color": "#F4E8D2", "trim_color": "#C9A27E"},
+  "doors": [
+    {"_note": "living <-> corridor", "z": 0.0, "x0": 1.4, "x1": 2.55},
+    {"_note": "kitchen <-> corridor", "z": 0.0, "x0": 6.05, "x1": 7.05},
+    {"_note": "parents <-> corridor", "z": 1.6, "x0": 5.25, "x1": 6.25},
+    {"_note": "baby room <-> corridor", "z": 1.6, "x0": 8.8, "x1": 9.85}
+  ],
+  "rooms": [
+    {
+      "id": "baby_room",
+      "name": "Bean's Room",
+      "rect": [7.9, 1.6, 11.6, 5.2],
+      "floor_color": "#F0E4D3",
+      "walls": ["W", "S", "E"],
+      "wall_paint": {
+        "_note": "Nursery paint on the inner wall faces (D-028)",
+        "lower": "#F9DDE4",
+        "upper": "#C4E1F6",
+        "rail": "#FFFFFF",
+        "base": "#FFFFFF",
+        "rail_h": 0.9
+      },
+      "props": [
+        {
+          "_note": "Foam play mat under Bean's start (floor height: Bean crawls on it)",
+          "kit": "play_mat",
+          "pos": [1.7, 2.4],
+          "tiles": 3,
+          "tile_m": 0.42,
+          "collide": false
+        },
+        {
+          "kit": "crib",
+          "pos": [2.85, 0.46],
+          "rot": 0
+        },
+        {
+          "kit": "changing_table",
+          "pos": [0.33, 1.66],
+          "rot": 90
+        },
+        {
+          "kit": "rocking_chair",
+          "pos": [0.6, 3.0],
+          "rot": 135,
+          "color": "#F7C6D0"
+        },
+        {
+          "kit": "toy_chest",
+          "pos": [0.3, 0.76],
+          "rot": 90,
+          "color": "#BFE6D2"
+        },
+        {
+          "kit": "toy_shelf",
+          "pos": [0.47, 0.23],
+          "rot": 0,
+          "width": 0.8
+        },
+        {
+          "kit": "teddy",
+          "pos": [3.2, 3.2],
+          "rot": 45,
+          "size": 1.3,
+          "color": "#D9A46A"
+        },
+        {
+          "_note": "Small toys are solid through the floor map (raised cells)",
+          "kit": "ring_stacker",
+          "pos": [2.75, 1.25],
+          "collide": false
+        },
+        {
+          "kit": "blocks",
+          "pos": [2.55, 3.2],
+          "letters": "ABC",
+          "collide": false
+        },
+        {
+          "kit": "ball",
+          "pos": [1.35, 3.3],
+          "color": "#F4A99A",
+          "collide": false
+        },
+        {
+          "_note": "Wall decor: 'wall' kits hang on the wall behind them and drop with the cut walls",
+          "kit": "plaques",
+          "pos": [2.85, 0.065],
+          "y": 1.85,
+          "rot": 0,
+          "text": "BEAN",
+          "size": 0.22,
+          "wall": true,
+          "collide": false
+        },
+        {
+          "kit": "bunting",
+          "pos": [0.065, 1.8],
+          "y": 2.05,
+          "rot": 90,
+          "length": 3.2,
+          "sag": 0.2,
+          "flags": 13,
+          "wall": true,
+          "collide": false
+        },
+        {
+          "kit": "frame",
+          "pos": [0.065, 1.43],
+          "y": 1.4,
+          "rot": 90,
+          "size": [0.3, 0.38],
+          "bg": "#CFE6F7",
+          "shape": "heart",
+          "shape_color": "#F7C6D0",
+          "wall": true,
+          "collide": false
+        },
+        {
+          "kit": "frame",
+          "pos": [0.065, 1.91],
+          "y": 1.34,
+          "rot": 90,
+          "size": [0.34, 0.28],
+          "bg": "#BFE6D2",
+          "shape": "star",
+          "shape_color": "#FBE3A1",
+          "wall": true,
+          "collide": false
+        },
+        {
+          "kit": "decal",
+          "pos": [0.065, 2.95],
+          "y": 1.45,
+          "rot": 90,
+          "shape": "cloud",
+          "size": 0.45,
+          "color": "#FFFFFF",
+          "wall": true,
+          "collide": false
+        },
+        {
+          "kit": "decal",
+          "pos": [0.065, 0.55],
+          "y": 1.3,
+          "rot": 90,
+          "shape": "star",
+          "size": 0.2,
+          "color": "#FBE3A1",
+          "wall": true,
+          "collide": false
+        },
+        {
+          "kit": "decal",
+          "pos": [0.5, 0.065],
+          "y": 1.5,
+          "rot": 0,
+          "shape": "moon",
+          "size": 0.34,
+          "color": "#FBE3A1",
+          "wall": true,
+          "collide": false
+        },
+        {
+          "kit": "decal",
+          "pos": [2.12, 0.065],
+          "y": 1.3,
+          "rot": 0,
+          "shape": "star",
+          "size": 0.16,
+          "color": "#FBE3A1",
+          "wall": true,
+          "collide": false
+        },
+        {
+          "kit": "decal",
+          "pos": [3.4, 0.065],
+          "y": 1.4,
+          "rot": 0,
+          "shape": "cloud",
+          "size": 0.32,
+          "color": "#FFFFFF",
+          "wall": true,
+          "collide": false
+        }
+      ]
+    },
+    {
+      "id": "corridor",
+      "name": "Hallway",
+      "rect": [0.0, 0.0, 11.6, 1.6],
+      "floor_color": "#D9A574",
+      "walls": ["N", "S", "W", "E"],
+      "props": [
+        {
+          "model": "res://assets/models/kenney_furniture/rugRectangle.glb",
+          "pos": [7.4, 0.8],
+          "rot": 90,
+          "max_extent_m": 2.6,
+          "collide": false
+        },
+        {
+          "model": "res://assets/models/kenney_furniture/rugDoormat.glb",
+          "pos": [2.0, 0.85],
+          "rot": 0,
+          "max_extent_m": 0.9,
+          "collide": false
+        },
+        {
+          "model": "res://assets/models/kenney_furniture/pottedPlant.glb",
+          "pos": [0.35, 0.35],
+          "rot": 0,
+          "height_m": 0.95
+        },
+        {
+          "model": "res://assets/models/kenney_furniture/cardboardBoxClosed.glb",
+          "pos": [4.55, 1.3],
+          "rot": 15,
+          "height_m": 0.32
+        },
+        {
+          "model": "res://assets/models/kenney_furniture/coatRackStanding.glb",
+          "_note": "D-030: moved from [8.1, 0.25] (in the way when turning west out of Bean's door) to the dead-end east of the door",
+          "pos": [10.55, 0.25],
+          "rot": 0,
+          "height_m": 1.6
+        },
+        {
+          "model": "res://assets/models/kenney_furniture/plantSmall1.glb",
+          "pos": [11.25, 0.3],
+          "rot": 0,
+          "height_m": 0.5
+        }
+      ]
+    },
+    {
+      "id": "parents",
+      "name": "Parents' Room",
+      "rect": [3.8, 1.6, 7.9, 5.85],
+      "floor_color": "#E5D3B8",
+      "walls": [],
+      "cut_strip_m": 0.45,
+      "model": {
+        "path": "res://assets/models/rooms/low_poly_bedroom_parent.glb",
+        "scale": 0.95,
+        "rot_deg": [0, 90, 0],
+        "offset": [0.0, 0.0],
+        "floor_y": 0.07,
+        "front_cut_h": 1.0
+      },
+      "colliders_frac": [
+        [0.08, 0.28, 0.68, 0.67],
+        [0.06, 0.7, 0.21, 0.96],
+        [0.06, 0.02, 0.21, 0.24],
+        [0.73, 0.0, 0.97, 0.25],
+        [0.86, 0.32, 0.98, 0.62]
+      ],
+      "props": []
+    },
+    {
+      "id": "kitchen",
+      "name": "Kitchen",
+      "rect": [5.6, -3.4, 9.2, 0.0],
+      "floor_color": "#E9E1CF",
+      "walls": ["N", "E"],
+      "props": [
+        {
+          "model": "res://assets/models/kenney_furniture/kitchenFridge.glb",
+          "pos": [3.2, 0.42],
+          "rot": 0,
+          "height_m": 1.75
+        },
+        {
+          "model": "res://assets/models/kenney_furniture/kitchenCabinet.glb",
+          "pos": [0.45, 0.35],
+          "rot": 0,
+          "height_m": 0.9
+        },
+        {
+          "model": "res://assets/models/kenney_furniture/kitchenSink.glb",
+          "pos": [1.15, 0.35],
+          "rot": 0,
+          "height_m": 0.9
+        },
+        {
+          "model": "res://assets/models/kenney_furniture/kitchenStove.glb",
+          "pos": [1.85, 0.35],
+          "rot": 0,
+          "height_m": 0.9
+        },
+        {
+          "model": "res://assets/models/kenney_furniture/kitchenCabinetDrawer.glb",
+          "pos": [2.55, 0.35],
+          "rot": 0,
+          "height_m": 0.9
+        },
+        {
+          "model": "res://assets/models/kenney_furniture/tableCloth.glb",
+          "pos": [1.5, 2.05],
+          "rot": 0,
+          "height_m": 0.78
+        },
+        {
+          "model": "res://assets/models/kenney_furniture/chair.glb",
+          "pos": [0.6, 2.05],
+          "rot": 90,
+          "height_m": 0.95
+        },
+        {
+          "model": "res://assets/models/kenney_furniture/chair.glb",
+          "pos": [2.4, 2.05],
+          "rot": -90,
+          "height_m": 0.95
+        }
+      ]
+    },
+    {
+      "id": "living",
+      "name": "Living Room",
+      "rect": [0.0, -5.6, 5.6, 0.0],
+      "floor_color": "#D8C4A0",
+      "walls": ["E"],
+      "model": {
+        "path": "res://assets/models/rooms/low_poly_living_room.glb",
+        "max_extent_m": 5.6,
+        "rot_deg": [0, 0, 0],
+        "offset": [0.0, 0.0],
+        "floor_y": 0.35,
+        "front_cut_h": 1.0
+      },
+      "colliders_frac": [
+        [0.02, 0.14, 0.21, 0.66],
+        [0.78, 0.29, 0.98, 0.76],
+        [0.79, 0.08, 0.96, 0.26],
+        [0.76, 0.8, 0.92, 0.96]
+      ],
+      "props": []
+    }
+  ],
+  "hazards": {
+    "cat": {
+      "_note": "D-030 Mochi. Patrols 'path' (world x, z) back and forth: kitchen -> across the hallway -> parents' room, dashing across (speed_mps) and resting pause_sec in each room, so Bean has to time the crossing. Hit = Bean's body within hit_radius_m (+ Bean's body radius) of the cat's spine (pos +- body_half_len_m along its heading): Bean falls, loses stamina_cost, and is safe for immune_sec. The model faces +X; length_m is nose to tail tip.",
+      "name": "Mochi",
+      "model": "res://assets/models/cat/cat.glb",
+      "anim": "Armature|ArmatureAction",
+      "anim_ref_speed_mps": 1.4,
+      "stand_frame_sec": 1.125,
+      "length_m": 0.75,
+      "body_half_len_m": 0.2,
+      "path": [[6.55, -0.55], [6.45, 0.8], [5.75, 1.6], [5.75, 2.35]],
+      "speed_mps": 0.9,
+      "pause_sec": 2.2,
+      "start_pause_sec": 2.5,
+      "turn_smooth": 8.0,
+      "hit_radius_m": 0.14,
+      "stamina_cost": 12.0,
+      "immune_sec": 3.0,
+      "flee_sec": 1.2,
+      "flee_speed_mult": 2.0,
+      "meow_radius_m": 1.6,
+      "meow_cooldown_sec": 4.5,
+      "coat": {"back_color": "#E8A15C", "belly_color": "#FFF3E2", "stripe_color": "#C7793D"}
+    }
+  },
+  "pickups": {
+    "milk": {
+      "_note": "D-030 milk bottles: drinking one gives 'stamina' energy (ends an exhausted rest early). One-shot. pos is room-local like golden items.",
+      "model": "res://assets/models/milk/milk_bottle.glb",
+      "height_m": 0.22,
+      "stamina": 35.0,
+      "radius_m": 0.38,
+      "label": "Milk",
+      "items": [
+        {"room": "corridor", "pos": [7.6, 0.45]},
+        {"room": "kitchen", "pos": [2.8, 2.85]}
+      ]
+    }
+  },
+  "achievements": [
+    {"id": "coming_mommy", "title": "I'm Coming Mommy!", "desc": "Crawl out of your room into the hallway.", "icon": "door", "room": "corridor"},
+    {"id": "oh_shiny", "title": "Oh Shiny!", "desc": "Find every golden treasure in one run.", "icon": "sparkle"},
+    {"id": "bed_time", "title": "Who Wants A Bed Time?", "desc": "Run out of energy.", "icon": "moon"},
+    {"id": "mama", "title": "Ma..ma!", "desc": "Reach Mama's arms.", "icon": "heart"},
+    {"id": "aw", "title": "Aw!", "desc": "Get bumped by Mochi the cat.", "icon": "paw"}
+  ],
+  "achievement_toast": {"_note": "D-031 toast: slides in at the right under the treasures panel, holds hold_sec, queues several.", "slide_sec": 0.35, "hold_sec": 2.8, "top_px": 180},
+  "credits": {
+    "_note": "Main menu > Credits (D-032). Plain ASCII so the web build needs no extra font.",
+    "lines": [
+      {"role": "Game", "text": "Baby First Step - made with Godot Engine 4 (MIT)"},
+      {"role": "Baby (Bean)", "text": "weirdfella - cgtrader.com/designers/weirdfella"},
+      {"role": "Mama", "text": "manneko - manneko.itch.io/low-poly-girl-animated"},
+      {"role": "Mochi the cat", "text": "skfb.ly/6VG9n"},
+      {"role": "Milk bottle", "text": "skfb.ly/QUGG"},
+      {"role": "Golden pacifier", "text": "skfb.ly/6UTB8"},
+      {"role": "Toy box / Vacuum", "text": "skfb.ly/6XGSn  /  skfb.ly/6UX8x"},
+      {"role": "Parents' bedroom", "text": "skfb.ly/6UUDT"},
+      {"role": "Living room", "text": "skfb.ly/6CNHV"},
+      {"role": "Furniture Kit", "text": "Kenney - kenney.nl (CC0)"},
+      {"role": "Nursery, audio", "text": "Original: built in code and synthesized for this game"}
+    ]
+  },
+  "main_menu": {"_note": "Main menu backdrop (D-032): one room built live, Bean crawling between wander points (room-local metres). view_shift = how far right of centre the room sits, as a fraction of the camera size.", "room": "baby_room", "extra_walls": ["N"], "camera_size_m": 5.0, "view_shift": 0.3, "bg_color": "#F3E2CF", "wander_points": [[1.7, 2.5], [1.1, 2.1], [2.2, 1.9], [2.3, 2.8], [1.4, 2.9]], "wander_reach_m": 0.3, "gait_lift_sec": 0.24, "gait_rest_sec": 0.14},
+  "tutorial": {
+    "_note": "How to Play slides (D-032). {limb_lh} etc. become the current device's button names (prompts). art = the drawn diagram: crawl, turn, run, care.",
+    "slides": [
+      {"title": "1. Crawl on four limbs", "art": "crawl", "text": "Hold [{limb_lh}] [{limb_rh}] [{limb_lk}] [{limb_rk}] to lift a hand or a knee, let go to put it down.\nMove in crossing pairs: left hand + right knee, then right hand + left knee.\nNever lift both limbs on the same side - Bean tips over!"},
+      {"title": "2. Turn and explore", "art": "turn", "text": "The lifted limb reaches toward the {aim}: point to the side and Bean turns, even all the way round.\nGolden treasures glow on the floor: each adds time and forgives a mishap."},
+      {"title": "3. Stand up and run", "art": "run", "text": "Near the end of the hallway Bean pulls up to stand.\nTap [{limb_lk}] [{limb_rk}] in turn to stride, the {aim} steers.\nHold [{limb_lh}] / [{limb_rh}] to throw out an arm and lean that way: keep the dot in the ring!"},
+      {"title": "4. Energy, Mochi and Mama", "art": "care", "text": "Every move costs energy. At zero Bean must rest - milk bottles refill it.\nMochi the cat patrols the hallway: a bump knocks Bean over.\nPress [{call_mom}] to call Mama - she answers and points the way. Reach her arms!"}
+    ]
+  },
+  "settings_menu": {"reset_confirm": "Erase your best time, achievements and tutorial progress?", "reset_done": "Save data cleared."},
+  "mom": {
+    "room": "living",
+    "pos": [2.6, 1.9],
+    "face_start": [0.0, -1.0],
+    "height_m": 1.68,
+    "model": "res://assets/models/mom/mom.glb",
+    "anim_idle": "idle",
+    "anim_kneel": "mom_idle",
+    "anim_hug": "mom_hug"
+  },
+  "scoring": {
+    "_note": "1 star for reaching Mama, +1 if falls + bonks <= max_mishaps (+ golden_mishap_bonus per golden item), +1 if time <= max_time_sec + golden_time_bonus_sec per golden item (D-030: detours for treasures are not punished). Best times under min_valid_best_time_sec are not real and are dropped from the save.",
+    "max_mishaps": 3,
+    "max_time_sec": 120,
+    "golden_time_bonus_sec": 20,
+    "golden_mishap_bonus": 1,
+    "min_valid_best_time_sec": 3.0
+  }
+}
