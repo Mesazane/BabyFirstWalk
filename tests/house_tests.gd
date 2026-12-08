@@ -38,7 +38,7 @@ func _initialize() -> void:
 
 ## Every _ok() of a full run. A script error inside a test aborts the rest of that block without a
 ## FAIL line, so the harness checks the count too. Update it when tests are added or removed.
-const EXPECTED_TESTS := 242 + 6 + 4 + 26 + 4 + 1  # + D-034 keybinds / pause settings / ui_kit_tests.gd, D-036 volume, D-038 team
+const EXPECTED_TESTS := 242 + 6 + 4 + 26 + 4 + 1 + 1  # + D-034 keybinds / pause settings / ui_kit_tests.gd, D-036 volume, D-038 team, D-039 hints
 
 
 func _finish() -> void:
@@ -218,6 +218,7 @@ func _process(delta: float) -> bool:
 				var want: int = (HouseConfig.section("credits").get("lines", []) as Array).size()
 				_ok(cp.visible and cp.lines.size() == want and want >= 8, "Credits: every credits line from house.json is listed", "%d / %d" % [cp.lines.size(), want])
 				_ok(cp.close_btn.has_focus(), "Credits: Close is focused")
+				_ok(cp.hint_bar.entries.size() == 1 and title.achievements_panel.hint_bar.entries.size() == 1, "Credits / Achievements: one Close button, so only the close hint (D-039)")
 				var team: Array = HouseConfig.section("credits").get("team", []) as Array
 				_ok(cp.team_rows.size() == team.size() and team.size() == 2 and str(cp.team_rows[0].text) == str(team[0]["name"]), "Credits: the Kelompok section lists every member (NRP + name)")
 				cp._unhandled_input(_action(&"ui_cancel"))

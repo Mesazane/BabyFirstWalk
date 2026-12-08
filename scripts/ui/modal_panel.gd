@@ -63,7 +63,11 @@ func _build() -> void:
 	pass
 
 
-## Override: the key hints under the footer.
+## Override: the key hints under the footer. A card with only a Close button shows just
+## SINGLE_BUTTON_HINTS: move has nothing to move to and select = close (D-039).
+const SINGLE_BUTTON_HINTS: Array = [["back", "close"]]
+
+
 func _hints() -> Array:
 	return [["nav", "move"], ["accept", "select"], ["back", "close"]]
 

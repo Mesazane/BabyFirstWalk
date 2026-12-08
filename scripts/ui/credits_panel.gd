@@ -8,6 +8,10 @@ var lines: Array[Control] = []
 var team_rows: Array[Control] = []
 
 
+func _hints() -> Array:
+	return SINGLE_BUTTON_HINTS
+
+
 func _build() -> void:
 	title_label.text = "Credits"
 	_build_team()
