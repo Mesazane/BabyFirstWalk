@@ -139,7 +139,13 @@ func _save_settings() -> void:
 	cfg.set_value("settings", "tutorial_seen", tutorial_seen)
 	for id in achievements.keys():
 		cfg.set_value("achievements", str(id), int(achievements[id]))
+	KeyBindings.write(cfg)
 	cfg.save(save_path)
+
+
+## Saves now (KeyBindings calls this after a rebind, D-034).
+func save_settings() -> void:
+	_save_settings()
 
 
 func _load_save() -> void:
@@ -154,6 +160,7 @@ func _load_save() -> void:
 		for id in cfg.get_section_keys("achievements"):
 			if not achievement_def(id).is_empty():  # ignore ids that no longer exist
 				achievements[id] = int(cfg.get_value("achievements", id, 0))
+	KeyBindings.read(cfg)
 	if sanitize_best_time():
 		_save_settings()
 
@@ -166,7 +173,7 @@ func mark_tutorial_seen() -> void:
 
 
 ## Settings > Reset Save Data (D-032): forgets the best time, every achievement and the tutorial flag;
-## the volume setting stays.
+## the volume setting and the keybinds (D-034) stay.
 func reset_save() -> void:
 	best_time_sec = 0.0
 	achievements.clear()

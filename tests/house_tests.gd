@@ -38,7 +38,7 @@ func _initialize() -> void:
 
 ## Every _ok() of a full run. A script error inside a test aborts the rest of that block without a
 ## FAIL line, so the harness checks the count too. Update it when tests are added or removed.
-const EXPECTED_TESTS := 242
+const EXPECTED_TESTS := 242 + 6 + 4 + 26 + 4 + 1 + 1  # + D-034 keybinds / pause settings / ui_kit_tests.gd, D-036 volume, D-038 team, D-039 hints
 
 
 func _finish() -> void:
@@ -75,6 +75,8 @@ func _process(delta: float) -> bool:
 		return false
 	if _flow_stage == -1:
 		_test_floor()  # needs nodes inside the tree (global transforms), so it runs on the first frame
+		root.get_node("GameState").persistence_enabled = false  # rebinds save through GameState
+		load("res://tests/ui_kit_tests.gd").run(self)  # D-034: keybinds, key hints, theme
 		_start_flow_test()
 		return false
 	_flow_frames += 1
@@ -137,6 +139,9 @@ func _process(delta: float) -> bool:
 			if _flow_frames == 16:
 				var pm: Node = _main.pause_menu
 				_ok(pm.visible and pm.howto_btn.has_focus(), "Pause: closing How to Play goes back to the pause menu, focus on How to Play")
+				_flow_pause_settings_checks()
+			if _flow_frames == 19:
+				_ok(_main.pause_menu.settings_btn.has_focus(), "Pause: closing Settings puts the focus on Settings")
 				root.get_node("GameState").set_paused(false)
 			if _flow_frames > 200:
 				_ok(level.mom.turned, "Flow: Mama turns around after the call")
@@ -213,6 +218,9 @@ func _process(delta: float) -> bool:
 				var want: int = (HouseConfig.section("credits").get("lines", []) as Array).size()
 				_ok(cp.visible and cp.lines.size() == want and want >= 8, "Credits: every credits line from house.json is listed", "%d / %d" % [cp.lines.size(), want])
 				_ok(cp.close_btn.has_focus(), "Credits: Close is focused")
+				_ok(cp.hint_bar.entries.size() == 1 and title.achievements_panel.hint_bar.entries.size() == 1, "Credits / Achievements: one Close button, so only the close hint (D-039)")
+				var team: Array = HouseConfig.section("credits").get("team", []) as Array
+				_ok(cp.team_rows.size() == team.size() and team.size() == 2 and str(cp.team_rows[0].text) == str(team[0]["name"]), "Credits: the Kelompok section lists every member (NRP + name)")
 				cp._unhandled_input(_action(&"ui_cancel"))
 				_ok(not cp.visible, "Credits: B / ui_cancel closes it")
 			if _flow_frames == 22:
@@ -248,13 +256,13 @@ func _process(delta: float) -> bool:
 				_ok(title.tutorial.visible, "Pad: A on How to Play opens the slides")
 			if _flow_frames == 37:
 				var tut: Node = _main._current_screen.tutorial
-				_ok(tut.next_btn.has_focus(), "Pad: the slides focus Next")
+				_ok(root.gui_get_focus_owner() == null, "Pad: the slides hold no button focus (D-040: keys drive them)")
 				_pad_tap(JOY_BUTTON_A)
-				_ok(tut.page == 1, "Pad: A on Next flips the slide")
-				_pad_tap(JOY_BUTTON_DPAD_RIGHT)
-				_ok(tut.close_btn.has_focus(), "Pad: D-pad right moves Next -> Close")
-				_pad_tap(JOY_BUTTON_A)
-				_ok(not tut.visible, "Pad: A on Close shuts the slides")
+				_ok(tut.page == 1 and tut.visible, "Pad: A goes to the next slide")
+				_pad_tap(JOY_BUTTON_DPAD_LEFT)
+				_ok(tut.page == 0, "Pad: D-pad left flips back")
+				_pad_tap(JOY_BUTTON_B)
+				_ok(not tut.visible, "Pad: B shuts the slides")
 			if _flow_frames == 40:
 				var title: Node = _main._current_screen
 				_ok(title.howto_btn.has_focus(), "Pad: focus is back on How to Play")
@@ -296,6 +304,34 @@ var _hint_seen: bool = false
 
 ## A controller button press + release pushed through the root viewport (GUI focus, then
 ## _unhandled_input), the same path a real gamepad takes.
+## D-036: the volume slider changes only with LT / RT (or - / +); D-pad left / right leave it.
+func _flow_volume_slider_checks(sp: Node, gs: Node) -> void:
+	sp.volume_slider.grab_focus()
+	_pad_trigger(JOY_AXIS_TRIGGER_RIGHT)
+	_ok(is_equal_approx(gs.master_volume, 0.5), "Volume: RT raises the volume one step", "%.2f" % gs.master_volume)
+	_pad_trigger(JOY_AXIS_TRIGGER_LEFT)
+	_ok(is_equal_approx(gs.master_volume, 0.4), "Volume: LT lowers it one step", "%.2f" % gs.master_volume)
+	for k in [KEY_MINUS, KEY_EQUAL]:
+		var e := InputEventKey.new()
+		e.keycode = k
+		e.pressed = true
+		root.push_input(e)
+	_ok(is_equal_approx(gs.master_volume, 0.4) and sp.volume_slider.has_focus(), "Volume: - / + on the keyboard step down and up", "%.2f" % gs.master_volume)
+	_pad_tap(JOY_BUTTON_DPAD_LEFT)
+	var owner: Control = root.gui_get_focus_owner()
+	_ok(is_equal_approx(gs.master_volume, 0.4) and not sp.volume_slider.has_focus() and sp.tabs[0].has_focus(), "Volume: D-pad left leaves the slider (no trap) without changing it", "%.2f %s" % [gs.master_volume, owner.name if owner != null else "none"])
+
+
+## A trigger pulled fully and released, through the viewport.
+func _pad_trigger(axis: JoyAxis) -> void:
+	for v in [1.0, 0.0]:
+		var e := InputEventJoypadMotion.new()
+		e.device = 0
+		e.axis = axis
+		e.axis_value = v
+		root.push_input(e)
+
+
 func _pad_tap(button: JoyButton) -> void:
 	for down in [true, false]:
 		var e := InputEventJoypadButton.new()
@@ -376,6 +412,18 @@ func _flow_pause_tutorial_checks() -> void:
 	_ok(not tut.visible and pm.visible, "Pause: B / ui_cancel closes the slides, the pause menu stays")
 
 
+## D-034: Settings (keybinds) from the pause menu.
+func _flow_pause_settings_checks() -> void:
+	var pm: Node = _main.pause_menu
+	pm.settings_btn.pressed.emit()
+	var sp: Node = pm.settings_panel
+	_ok(sp.visible and sp.layer > pm.layer, "Pause: Settings (keybinds) opens above the pause menu")
+	pm._unhandled_input(_action(&"pause"))
+	_ok(root.get_node("GameState").is_paused and sp.visible, "Pause: Start / Esc does not resume the game under Settings")
+	sp._unhandled_input(_action(&"ui_cancel"))
+	_ok(not sp.visible and pm.visible, "Pause: B / ui_cancel closes Settings, the pause menu stays")
+
+
 func _flow_menu_checks(title: Node) -> void:
 	var names: Array = []
 	for b in title.buttons:
@@ -416,6 +464,7 @@ func _flow_settings_checks(title: Node) -> void:
 	var vol: float = gs.master_volume
 	sp.volume_slider.value = 0.4
 	_ok(is_equal_approx(gs.master_volume, 0.4) and sp.volume_value.text == "40%", "Settings: the slider sets the master volume", "%.2f %s" % [gs.master_volume, sp.volume_value.text])
+	_flow_volume_slider_checks(sp, gs)
 	sp.reset_btn.pressed.emit()
 	_ok(sp.is_confirming() and gs.best_time_sec == 42.0, "Settings: Reset Save Data asks first")
 	sp._unhandled_input(_action(&"ui_cancel"))
@@ -444,23 +493,52 @@ func _flow_settings_checks(title: Node) -> void:
 	gs.save_path = gs.SAVE_PATH
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(scratch))
 	sp.volume_slider.value = vol
+	_flow_settings_keybind_checks(sp)
 	sp._unhandled_input(_action(&"ui_cancel"))
 	_ok(not sp.visible, "Settings: B / ui_cancel closes it")
+
+
+## D-034: tabs and rebinding from the Settings panel.
+func _flow_settings_keybind_checks(sp: Node) -> void:
+	_ok(sp.tabs.size() == 3 and sp.pages[0].visible and not sp.pages[1].visible, "Settings: General / Keyboard / Controller tabs, General first")
+	sp.tabs[1].grab_focus()
+	_ok(sp.active_tab == 1 and sp.pages[1].visible and not sp.pages[0].visible, "Settings: focusing a tab shows its page")
+	sp.begin_listen("call_mom", false)
+	_ok(sp.listening == "call_mom" and sp.key_buttons["call_mom"].text == "Press...", "Settings: a key row waits for the new key")
+	sp.apply_listen("C")
+	_ok(sp.listening == "" and KeyBindings.key("call_mom") == "C" and root.get_node("InputDevice").label_for("call_mom", false) == "C", "Settings: the next key becomes the binding and its prompt")
+	sp.begin_listen("call_mom", false)
+	sp._listen_t = 1.0
+	var esc := InputEventKey.new()
+	esc.pressed = true
+	esc.keycode = KEY_ESCAPE
+	esc.physical_keycode = KEY_ESCAPE
+	sp._input(esc)
+	_ok(sp.listening == "" and KeyBindings.key("call_mom") == "C" and sp.visible, "Settings: Esc cancels a rebind without closing Settings")
+	KeyBindings.reset_keys()
+	var dev: Node = root.get_node("InputDevice")
+	var pads: int = dev.pad_count
+	dev.pad_count = 0
+	sp.show_tab(2)
+	sp.begin_listen("limb_lh", true)
+	_ok(sp.listening == "" and sp.pad_status.text == str(HouseConfig.section("settings_menu").get("pad_missing", "")), "Settings: the controller page asks for a controller first")
+	dev.pad_count = pads
+	sp.show_tab(0)
 
 
 func _flow_tutorial_checks(title: Node) -> void:
 	var tut: Node = title.tutorial
 	var slides: Array = HouseConfig.section("tutorial").get("slides", []) as Array
-	_ok(tut.visible and tut.page == 0 and tut.next_btn.has_focus() and tut.prev_btn.disabled, "Tutorial: opens on slide 1, Next focused, Prev off")
+	_ok(tut.visible and tut.page == 0 and tut.prev_btn.disabled and tut.prev_btn.focus_mode == Control.FOCUS_NONE and tut.next_btn.focus_mode == Control.FOCUS_NONE, "Tutorial: opens on slide 1, Prev off, arrow buttons take no focus")
 	_ok(tut.title_label.text == str(slides[0].get("title", "")) and not tut.body.text.contains("{") and tut.art.kind == "crawl", "Tutorial: slide 1 shows its title, filled-in text and the crawl diagram")
 	_ok(tut.body.text.contains("[Q]") or tut.body.text.contains("[LB]"), "Tutorial: texts use the current device's button names", tut.body.text.left(60))
 	tut._unhandled_input(_action(&"ui_page_down"))
 	_ok(tut.page == 1 and tut.art.kind == "turn" and not tut.prev_btn.disabled, "Tutorial: page down / shoulder flips to slide 2")
 	tut.prev_page()
 	_ok(tut.page == 0, "Tutorial: Prev goes back")
-	for i in range(3):
-		tut.next_page()
-	_ok(tut.page == 3 and tut.next_btn.text == "Let's go!" and tut.art.kind == "care", "Tutorial: slide 4 is the last, Next says Let's go!")
+	for i in range(5):
+		tut._unhandled_input(_action(&"ui_right"))
+	_ok(tut.visible and tut.page == 3 and tut.next_btn.text == "Let's go!" and tut.art.kind == "care", "Tutorial: right flips up to slide 4 (never closes), the arrow becomes Let's go!")
 	tut.next_page()
 	_ok(not tut.visible, "Tutorial: Let's go! closes it")
 
@@ -1125,10 +1203,13 @@ func _test_input_device_and_bindings() -> void:
 			enter_kept = true
 	_ok(enter_kept, "UI: binding gamepad buttons keeps Enter on ui_accept")
 	var p_key := false
+	var esc_key := false
 	for e in InputMap.action_get_events("pause"):
 		if e is InputEventKey and (e as InputEventKey).physical_keycode == KEY_P:
 			p_key = true
-	_ok(p_key, "Input: P pauses as well as Esc")
+		if e is InputEventKey and (e as InputEventKey).physical_keycode == KEY_ESCAPE:
+			esc_key = true
+	_ok(esc_key and not p_key, "Input: Esc pauses, P does not (D-035)")
 	var aim_keys: int = 0
 	for a in ["aim_up", "aim_down", "aim_left", "aim_right"]:
 		aim_keys += InputMap.action_get_events(a).size()

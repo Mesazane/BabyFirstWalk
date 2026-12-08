@@ -2,6 +2,8 @@ class_name ResultsScreen
 extends Control
 ## Polaroid-style results card showing run stats and stars. The stars are drawn as polygons:
 ## the default font has no star glyphs and the web build has no system font fallback.
+## Look (D-034): the polaroid is a tilted paper sticker with an ink outline and hard shadow, Play Again
+## is the mint main action, and key hints sit under the buttons.
 
 const STAR_GOLD := Color("#F5C84C")
 const STAR_EMPTY := Color("#E8D9C0")
@@ -16,9 +18,11 @@ const STAR_GAP := 64.0
 @onready var title_btn: Button = $PolaroidCard/VBox/Buttons/TitleButton
 
 var _stars: int = 0
+var hint_bar: HintBar
 
 
 func _ready() -> void:
+	_restyle()
 	stars_label.text = ""
 	stars_label.custom_minimum_size.y = STAR_RADIUS * 2.0 + 8.0
 	stars_label.draw.connect(_draw_stars)
@@ -29,6 +33,21 @@ func _ready() -> void:
 		EventBus.title_requested.emit()
 	)
 	UiFocus.grab_later(play_again_btn)
+
+
+func _restyle() -> void:
+	var card := $PolaroidCard as PanelContainer
+	var sb := UiKit.box(Color("#FFFDF8"), 10, 5, Vector2(7, 8), Vector2(30, 24))
+	card.add_theme_stylebox_override("panel", sb)
+	card.pivot_offset = card.size * 0.5
+	card.resized.connect(func() -> void: card.pivot_offset = card.size * 0.5)
+	card.rotation = deg_to_rad(-1.2)
+	for path in ["PolaroidCard/VBox/PhotoFrame/PhotoCaption", "PolaroidCard/VBox/ReactionLabel"]:
+		(get_node(path) as Label).add_theme_font_override("font", UiKit.display_font())
+	play_again_btn.theme_type_variation = UiKit.PRIMARY
+	var vbox := $PolaroidCard/VBox as VBoxContainer
+	hint_bar = HintBar.new([["accept", "select"], ["nav", "move"], ["back", "title"]], 16, 26.0)
+	vbox.add_child(hint_bar)
 
 
 ## B / Esc (ui_cancel) goes back to the title (D-029).
@@ -71,6 +90,10 @@ func _draw_stars() -> void:
 			var r: float = STAR_RADIUS if k % 2 == 0 else STAR_RADIUS * 0.45
 			var a: float = -PI * 0.5 + PI * float(k) / 5.0
 			pts.append(c + Vector2(cos(a), sin(a)) * r)
+		var shadow := PackedVector2Array()
+		for p in pts:
+			shadow.append(p + UiKit.SHADOW_SMALL)
+		stars_label.draw_colored_polygon(shadow, STAR_OUTLINE)  # hard sticker shadow (D-034)
 		stars_label.draw_colored_polygon(pts, STAR_GOLD if i < _stars else STAR_EMPTY)
 		pts.append(pts[0])
 		stars_label.draw_polyline(pts, STAR_OUTLINE, 3.0, true)

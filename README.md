@@ -15,15 +15,17 @@ Bean wants Mama. Crawl out of your room limb by limb, pull up at the end of the 
 | | hold `Q` / `E` | throw out the left / right arm and lean that way; both = steady but slower |
 | | mouse, or arrows / `IJKL` | where Bean runs |
 | Any | `Space` | call Mama: she answers with a hint and a floor arrow |
-| Any | `Esc` / `P`, or the `\|\| Pause` button | pause / resume |
+| Any | `Esc`, or the **Pause** button | pause / resume |
 
 Watch out for **Mochi** the cat: she dashes across the hallway between the kitchen and the parents' room and knocks Bean over if he is in the way (listen for the meow). **Milk bottles** in the hallway and the kitchen give energy back.
 
 Five **achievements** (I'm Coming Mommy!, Oh Shiny!, Who Wants A Bed Time?, Ma..ma!, Aw!) pop up as toasts and are saved; see them from the main menu's Achievements button.
 
-The **main menu** shows Bean crawling around the nursery behind Play, How to Play, Achievements, Settings (volume, Reset Save Data) and Credits. **How to Play** is four animated slides (crawling, turning and treasures, standing and running, energy / Mochi / Mama); it opens by itself before your first run and is also in the pause menu. The **|| Pause** button at the top right pauses with the mouse.
+The **main menu** shows Bean crawling around the nursery behind Play, How to Play, Achievements, Settings (volume, Reset Save Data) and Credits. **How to Play** is four animated slides (crawling, turning and treasures, standing and running, energy / Mochi / Mama); it opens by itself before your first run and is also in the pause menu. The **Pause** button at the top right pauses with the mouse; the pause menu also has Settings.
 
-Gamepad (any connected controller): LB/RB = hands/arms, LT/RT = knees/legs, left or right stick or D-pad aims, A = call Mama, Start = pause. In menus, D-pad / stick move, A selects, B goes back. Button prompts switch to the last used device. On the floor, the support polygon and centre of mass (crawl) or the lean ring (run) turn red before a fall.
+Gamepad (any connected controller): LB/RB = hands/arms, LT/RT = knees/legs, left or right stick or D-pad aims, A = call Mama, Start = pause. In menus, D-pad / stick move, A selects, B goes back, LB / RB flip the How to Play slides, LT / RT change the volume (on the keyboard: - / +). Key hints (keycaps on keyboard, A / B / LB / LT / Start glyphs on a controller) switch to the last used device.
+
+**Keybinds:** Settings > Keyboard and Settings > Controller rebind the four limbs and Call Mama (and, on a controller, Pause; on the keyboard Pause is always Esc). Pick a row, then press the new key or button; Esc cancels. Taking a key another action uses swaps the two; Esc, the aim keys and the D-pad stay fixed. Keybinds are saved and survive Reset Save Data. On the floor, the centre-of-mass dot (crawl) or the lean ring (run) turns red before a fall.
 
 Golden Pacifier (parents' room): energy drains 45 % slower. Golden Baby Shoes (kitchen): +30 % speed.
 

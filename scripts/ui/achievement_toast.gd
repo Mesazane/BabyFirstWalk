@@ -23,17 +23,7 @@ func _ready() -> void:
 	_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_card.custom_minimum_size = SIZE
 	_card.size = SIZE
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(CREAM, 0.97)
-	sb.border_color = BROWN
-	sb.set_border_width_all(3)
-	sb.set_corner_radius_all(14)
-	sb.content_margin_left = 12
-	sb.content_margin_right = 14
-	sb.content_margin_top = 8
-	sb.content_margin_bottom = 8
-	sb.shadow_color = Color(0, 0, 0, 0.18)
-	sb.shadow_size = 6
+	var sb := UiKit.box(UiKit.PAPER, UiKit.R_PANEL, UiKit.INK_BUTTON, UiKit.SHADOW_BUTTON, Vector2(13, 8))
 	_card.add_theme_stylebox_override("panel", sb)
 	add_child(_card)
 	var row := HBoxContainer.new()
@@ -46,8 +36,8 @@ func _ready() -> void:
 	col.alignment = BoxContainer.ALIGNMENT_CENTER
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(col)
-	col.add_child(_label("Achievement unlocked!", 15, Color("#C8961E")))
-	_title = _label("", 22, BROWN)
+	col.add_child(_label("Achievement unlocked!", 15, UiKit.dark_of(UiKit.GOLD)))
+	_title = UiKit.display_label("", 22, BROWN)
 	_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_title.custom_minimum_size.x = SIZE.x - 110
 	col.add_child(_title)

@@ -14,12 +14,14 @@
     "aim_left": {"keys": ["Left", "J"], "joy": ["DpadLeft"]},
     "aim_right": {"keys": ["Right", "L"], "joy": ["DpadRight"]},
     "call_mom": {"keys": ["Space"], "joy": ["A"]},
-    "pause": {"keys": ["Escape", "P"], "joy": ["Start"]}
+    "pause": {"keys": ["Escape"], "joy": ["Start"]}
   },
   "ui_input": {
-    "_note": "Added to Godot's built-in ui_* actions so every menu works with a controller (D-029).",
+    "_note": "Added to Godot's built-in ui_* actions so every menu works with a controller (D-029). LB / RB flip the How to Play slides (D-034).",
     "ui_accept": {"joy": ["A"]},
-    "ui_cancel": {"joy": ["B"]}
+    "ui_cancel": {"joy": ["B"]},
+    "ui_page_up": {"joy": ["L1"]},
+    "ui_page_down": {"joy": ["R1"]}
   },
   "gamepad": {
     "_note": "D-029. Trigger hysteresis: pressed at >= trigger_press, released at <= trigger_release. Sticks (left or right, any controller) use a radial dead zone. With no aim input Bean aims aim_forward_m straight ahead.",
@@ -31,9 +33,9 @@
     "mouse_min_move_px": 2.0
   },
   "prompts": {
-    "_note": "Button names shown in the HUD, the balance gizmo and menus for the last used device (D-029). ASCII only.",
-    "keyboard": {"limb_lh": "Q", "limb_rh": "E", "limb_lk": "A", "limb_rk": "D", "aim": "MOUSE / ARROWS", "call_mom": "SPACE", "pause": "ESC / P", "accept": "ENTER", "back": "ESC"},
-    "gamepad": {"limb_lh": "LB", "limb_rh": "RB", "limb_lk": "LT", "limb_rk": "RT", "aim": "STICK", "call_mom": "A", "pause": "START", "accept": "A", "back": "B"}
+    "_note": "Button names shown in the HUD, the balance gizmo and menus for the last used device (D-029). ASCII only. Rebindable actions (limbs, call_mom, pause) are read from KeyBindings instead (D-034); their entries here are the defaults for texts and tests. nav / page / adjust name the menu controls drawn by KeyHint.",
+    "keyboard": {"limb_lh": "Q", "limb_rh": "E", "limb_lk": "A", "limb_rk": "D", "aim": "MOUSE / ARROWS", "call_mom": "SPACE", "pause": "ESC", "accept": "ENTER", "back": "ESC", "nav": "ARROWS", "page": "PGUP / PGDN", "adjust": "- / +", "flip": "LEFT / RIGHT"},
+    "gamepad": {"limb_lh": "LB", "limb_rh": "RB", "limb_lk": "LT", "limb_rk": "RT", "aim": "STICK", "call_mom": "A", "pause": "START", "accept": "A", "back": "B", "nav": "D-PAD", "page": "LB / RB", "adjust": "LT / RT", "flip": "LB / RB"}
   },
   "call_mom": {
     "_note": "D-029. Bean calls (bubble + giggle), Mama answers after reply_delay_sec with a hint for the room Bean is in and a floor arrow toward 'toward' (world x, z, or \"mom\") for arrow_sec.",
@@ -249,7 +251,7 @@
         },
         {
           "kit": "changing_table",
-          "pos": [0.33, 1.66],
+          "pos": [0.33, 1.84],
           "rot": 90
         },
         {
@@ -260,7 +262,7 @@
         },
         {
           "kit": "toy_chest",
-          "pos": [0.3, 0.76],
+          "pos": [0.36, 0.84],
           "rot": 90,
           "color": "#BFE6D2"
         },
@@ -319,7 +321,7 @@
         },
         {
           "kit": "frame",
-          "pos": [0.065, 1.43],
+          "pos": [0.065, 1.61],
           "y": 1.4,
           "rot": 90,
           "size": [0.3, 0.38],
@@ -331,7 +333,7 @@
         },
         {
           "kit": "frame",
-          "pos": [0.065, 1.91],
+          "pos": [0.065, 2.09],
           "y": 1.34,
           "rot": 90,
           "size": [0.34, 0.28],
@@ -598,7 +600,12 @@
   ],
   "achievement_toast": {"_note": "D-031 toast: slides in at the right under the treasures panel, holds hold_sec, queues several.", "slide_sec": 0.35, "hold_sec": 2.8, "top_px": 180},
   "credits": {
-    "_note": "Main menu > Credits (D-032). Plain ASCII so the web build needs no extra font.",
+    "_note": "Main menu > Credits (D-032). Plain ASCII so the web build needs no extra font. team = the 'Kelompok' section at the top (D-038): NRP and name per member.",
+    "team_title": "Kelompok",
+    "team": [
+      {"nrp": "5025231233", "name": "Muhammad Farrel Fathin Wibowo"},
+      {"nrp": "5025231215", "name": "Ryan Marvin Sirait"}
+    ],
     "lines": [
       {"role": "Game", "text": "Baby First Step - made with Godot Engine 4 (MIT)"},
       {"role": "Baby (Bean)", "text": "weirdfella - cgtrader.com/designers/weirdfella"},
@@ -613,7 +620,7 @@
       {"role": "Nursery, audio", "text": "Original: built in code and synthesized for this game"}
     ]
   },
-  "main_menu": {"_note": "Main menu backdrop (D-032): one room built live, Bean crawling between wander points (room-local metres). view_shift = how far right of centre the room sits, as a fraction of the camera size.", "room": "baby_room", "extra_walls": ["N"], "camera_size_m": 5.0, "view_shift": 0.3, "bg_color": "#F3E2CF", "wander_points": [[1.7, 2.5], [1.1, 2.1], [2.2, 1.9], [2.3, 2.8], [1.4, 2.9]], "wander_reach_m": 0.3, "gait_lift_sec": 0.24, "gait_rest_sec": 0.14},
+  "main_menu": {"_note": "Main menu backdrop (D-032): one room built live, Bean crawling between wander points (room-local metres). view_shift = how far right of centre the room sits, as a fraction of the camera size.", "room": "baby_room", "extra_walls": ["N"], "camera_size_m": 5.0, "view_shift": 0.3, "bg_color": "#F3E2CF", "wander_points": [[1.7, 2.5], [1.1, 2.1], [2.2, 1.9], [2.3, 2.8], [1.4, 2.9]], "wander_reach_m": 0.3, "gait_lift_sec": 0.24, "gait_rest_sec": 0.14, "logo_words": ["Baby", "First", "Step"], "subtitle": "Crawl out of your room, stand up, and run to Mama!"},
   "tutorial": {
     "_note": "How to Play slides (D-032). {limb_lh} etc. become the current device's button names (prompts). art = the drawn diagram: crawl, turn, run, care.",
     "slides": [
@@ -623,7 +630,24 @@
       {"title": "4. Energy, Mochi and Mama", "art": "care", "text": "Every move costs energy. At zero Bean must rest - milk bottles refill it.\nMochi the cat patrols the hallway: a bump knocks Bean over.\nPress [{call_mom}] to call Mama - she answers and points the way. Reach her arms!"}
     ]
   },
-  "settings_menu": {"reset_confirm": "Erase your best time, achievements and tutorial progress?", "reset_done": "Save data cleared."},
+  "settings_menu": {
+    "_note": "Settings texts (D-032) and the keybind pages (D-034). {action} / {other} are action names from 'actions'. listen_timeout_sec: a rebind that gets no key gives up; listen_grace_sec: input right after the press that started listening is ignored.",
+    "reset_confirm": "Erase your best time, achievements and tutorial progress?",
+    "reset_done": "Save data cleared.",
+    "general_note": "Volume and keybinds are kept when you reset your save data.",
+    "actions": {"limb_lh": "Left hand", "limb_rh": "Right hand", "limb_lk": "Left knee / leg", "limb_rk": "Right knee / leg", "call_mom": "Call Mama", "pause": "Pause"},
+    "key_note": "Pick an action, then press its new key. Esc (pause and back) and the aim keys stay fixed.",
+    "pad_connected": "Controller connected. Pick an action, then press its new button.",
+    "pad_missing": "Connect a controller to change its buttons.",
+    "listen_key": "Press a key for {action}...  (Esc cancels)",
+    "listen_pad": "Press a button for {action}...  (Esc cancels)",
+    "bind_reserved": "That one is kept for aiming or menus. Pick another.",
+    "bind_swapped": "Swapped: {other} took the old key.",
+    "reset_binds_done": "Back to the default buttons.",
+    "listen_timeout_sec": 5.0,
+    "listen_grace_sec": 0.15,
+    "volume_step": 0.1
+  },
   "mom": {
     "room": "living",
     "pos": [2.6, 1.9],
@@ -636,10 +660,10 @@
   },
   "scoring": {
     "_note": "1 star for reaching Mama, +1 if falls + bonks <= max_mishaps (+ golden_mishap_bonus per golden item), +1 if time <= max_time_sec + golden_time_bonus_sec per golden item (D-030: detours for treasures are not punished). Best times under min_valid_best_time_sec are not real and are dropped from the save.",
-    "max_mishaps": 3,
-    "max_time_sec": 120,
-    "golden_time_bonus_sec": 20,
-    "golden_mishap_bonus": 1,
+    "max_mishaps": 6,
+    "max_time_sec": 180,
+    "golden_time_bonus_sec": 30,
+    "golden_mishap_bonus": 2,
     "min_valid_best_time_sec": 3.0
   }
 }

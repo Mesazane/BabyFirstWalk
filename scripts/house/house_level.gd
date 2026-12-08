@@ -53,6 +53,7 @@ func _ready() -> void:
 	data = HouseConfig.data()
 	HouseConfig.bind_input()
 	input.setup(data)
+	InputDevice.bindings_changed.connect(func() -> void: input.setup(data))  # rebind from the pause menu (D-034)
 	if not GameState.run_active:
 		GameState.start_new_run()  # scene played on its own (F6) instead of from the title screen
 	_build_scene()

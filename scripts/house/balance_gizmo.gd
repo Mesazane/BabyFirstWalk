@@ -1,8 +1,9 @@
 class_name BalanceGizmo
 extends MeshInstance3D
 ## Floor overlay that shows the balance state (D-025), so the player can see which side is about to give.
-## Crawl: a disc per limb with its key letter (filled = planted, ring + line = lifted and reaching),
-## the support polygon of the planted limbs and the centre of mass (green = safe, red = tipping).
+## Crawl: a disc per limb with its key letter (filled = planted, ring + line = lifted and reaching)
+## and the centre of mass (green = safe, red = tipping). The support-polygon lines between the limbs
+## were removed (D-035).
 ## Run: a ring around the feet with a dot that drifts the way the body leans.
 ## Limb labels follow the last used device (Q/E/A/D or LB/RB/LT/RT, D-029). Mama's answer to a call
 ## draws a short floor arrow pointing the way (show_hint).
@@ -100,13 +101,8 @@ func draw_crawl(c: CrawlSim, aim: Vector2) -> void:
 	var danger: float = clampf((c.support_outside + 0.03) / 0.05, 0.0, 1.0)
 	var tilt: float = clampf(c.tilt.length() / maxf(0.001, float(c.cfg.get("fall_dist", 0.1))), 0.0, 1.0)
 	var col: Color = _danger_color(maxf(danger, tilt))
-	var pts: PackedVector2Array = c.support_points()
-	if pts.size() >= 3:
-		var hull: PackedVector2Array = Geometry2D.convex_hull(pts)
-		for k in range(hull.size() - 1):
-			_line(hull[k], hull[k + 1], 0.018, col)
-	elif pts.size() == 2:
-		_line(pts[0], pts[1], 0.018, col)
+	# No lines between the limbs (D-035): the limb discs, the reach of a lifted limb and the centre of
+	# mass (green -> red as Bean tips) carry the balance state.
 	var com: Vector2 = c.com_point()
 	_disc(com, 0.04, col, 12)
 	_disc(com, 0.022, Color.WHITE, 10)

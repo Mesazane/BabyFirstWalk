@@ -1,9 +1,12 @@
 extends Node
 ## Last active input device (D-029): keyboard/mouse or gamepad, so the HUD, the balance gizmo and the
-## menus show the right button names (`prompts` in data/house.json). Also tracks connected controllers.
+## menus show the right button names (`prompts` in data/house.json; rebindable actions read KeyBindings,
+## D-034). Also tracks connected controllers.
 
 signal device_changed(gamepad: bool)
 signal pads_changed(count: int)
+## A keybind changed (KeyBindings, D-034): key hints must re-read their names.
+signal bindings_changed
 
 const KEYBOARD := 0
 const GAMEPAD := 1
@@ -70,6 +73,8 @@ func label(action: String) -> String:
 
 
 static func label_for(action: String, gamepad: bool) -> String:
+	if KeyBindings.is_rebindable(action):
+		return KeyBindings.display(action, gamepad)
 	var p: Dictionary = HouseConfig.section("prompts")
 	var table: Dictionary = p.get("gamepad" if gamepad else "keyboard", {}) as Dictionary
 	return str(table.get(action, action))
@@ -78,4 +83,7 @@ static func label_for(action: String, gamepad: bool) -> String:
 ## Every prompt of the active device, for String.format() templates such as "[{limb_lh}]".
 func labels() -> Dictionary:
 	var p: Dictionary = HouseConfig.section("prompts")
-	return (p.get("gamepad" if gamepad_active else "keyboard", {}) as Dictionary).duplicate()
+	var out: Dictionary = (p.get("gamepad" if gamepad_active else "keyboard", {}) as Dictionary).duplicate()
+	for a in KeyBindings.ACTIONS:
+		out[a] = KeyBindings.display(a, gamepad_active)
+	return out

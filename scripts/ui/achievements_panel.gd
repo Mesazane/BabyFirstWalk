@@ -9,9 +9,13 @@ var close_btn: Button
 var rows: Array[Control] = []
 
 
+func _hints() -> Array:
+	return SINGLE_BUTTON_HINTS
+
+
 func _build() -> void:
 	_list = content
-	close_btn = make_button("Close", 200)
+	close_btn = make_button("Close", 200, true)
 	close_btn.pressed.connect(close)
 	footer.add_child(close_btn)
 	first_focus = close_btn

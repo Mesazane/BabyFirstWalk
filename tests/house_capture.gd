@@ -192,7 +192,7 @@ func _room() -> void:
 	# The camera follows Bean, so Bean is moved to each spot (the focus point).
 	for spot in [[Vector2(9.75, 3.4), 5.2, "r02_wide"], [Vector2(10.6, 2.75), 2.6, "r03_crib"],
 			[Vector2(10.6, 4.3), 2.6, "r04_shelf_teddy"], [Vector2(8.95, 4.2), 2.6, "r05_rocker"],
-			[Vector2(8.9, 2.6), 2.6, "r06_changing_table"]]:
+			[Vector2(8.9, 2.6), 2.6, "r06_changing_table"], [Vector2(8.7, 2.4), 1.8, "r08_chest_corner"]]:
 		c.reset_pose(spot[0], -PI * 0.5)
 		cam.target_size = spot[1]
 		cam.snap(Vector3(spot[0].x, 0.3, spot[0].y))

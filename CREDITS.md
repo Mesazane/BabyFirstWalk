@@ -2,7 +2,7 @@
 
 ## Third-party assets
 
-All third-party assets are **CC0 1.0 (public domain)**. Credit is not required, but given gladly. See `DECISIONS.md` D-018.
+All third-party assets are **CC0 1.0 (public domain)**. Credit is not required, but given gladly.
 
 | Pack | Author | Licence | Used for | Location |
 |---|---|---|---|---|
@@ -12,7 +12,7 @@ The pack folder keeps its original `License.txt`.
 
 ## Baby "Bean" model — source and licence TO BE CONFIRMED
 
-`assets/models/baby/baby_bean.glb` was made from `Bayi.fbx`, supplied by the project owner. Its skeleton looks like a MakeHuman "game engine" rig, but neither the origin nor the licence has been verified. **Confirm both and update this entry before publishing a build** (the CC0 statement above does not cover this model). The skin, eye and clothing textures were generated for this project (D-022).
+`assets/models/baby/baby_bean.glb` was made from `Bayi.fbx`, supplied by the project owner. Its skeleton looks like a MakeHuman "game engine" rig, but neither the origin nor the licence has been verified. **Confirm both and update this entry before publishing a build** (the CC0 statement above does not cover this model). The skin, eye and clothing textures were generated for this project.
 
 ## Mama model — source and licence TO BE CONFIRMED
 
@@ -24,10 +24,14 @@ The pack folder keeps its original `License.txt`.
 
 ## Mochi the cat and the milk bottle — source and licence TO BE CONFIRMED
 
-`assets/models/cat/cat.glb` is `../AssetTransit/cat_rigged.glb` copied unchanged (the coat colours come from `shaders/cat_coat.gdshader`, D-030); the project owner's `../Credits.txt` lists the cat at https://skfb.ly/6VG9n. `assets/models/milk/milk_bottle.glb` is `../AssetTransit/botol_susu.glb`, supplied by the project owner (the "Milk Bottle" link in `../Credits.txt`, https://skfb.ly/QUGG, may belong to the older `baby_milk_bottle.glb` instead). **Confirm the licences and add the required attribution before publishing a build** (the CC0 statement above does not cover these).
+`assets/models/cat/cat.glb` is `../AssetTransit/cat_rigged.glb` copied unchanged (the coat colours come from `shaders/cat_coat.gdshader`); the project owner's `../Credits.txt` lists the cat at https://skfb.ly/6VG9n. `assets/models/milk/milk_bottle.glb` is `../AssetTransit/botol_susu.glb`, supplied by the project owner (the "Milk Bottle" link in `../Credits.txt`, https://skfb.ly/QUGG, may belong to the older `baby_milk_bottle.glb` instead). **Confirm the licences and add the required attribution before publishing a build** (the CC0 statement above does not cover these).
+
+## Fonts
+
+Fredoka (Medium and Bold), Copyright 2016 The Fredoka Project Authors (https://github.com/hafontia/Fredoka-One), **SIL Open Font License 1.1**. Copied from the MathGate project; the licence text is in `assets/fonts/OFL.txt`.
 
 ## Original work
 
-- Nursery props and wall decor in Bean's room: built in code from primitives (`scripts/house/nursery_kit.gd`, D-028), no third-party assets.
-- Audio: synthesized originals (`tools/generate_audio.py`, D-012), including Mochi's meow and hiss (D-030).
-- Tools: Godot Engine 4.7 (MIT); Beckett MCP editor addon (MIT, editor only, D-016).
+- Nursery props and wall decor in Bean's room: built in code from primitives (`scripts/house/nursery_kit.gd`), no third-party assets.
+- Audio: synthesized originals (`tools/generate_audio.py`), including Mochi's meow and hiss.
+- Tools: Godot Engine 4.7 (MIT).
