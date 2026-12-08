@@ -6,7 +6,7 @@ extends CanvasLayer
 ## here. Look (D-034): paper card, sticker title, mint Resume, key hints under the buttons.
 
 @onready var resume_btn: Button = $Center/Panel/VBox/ResumeButton
-@onready var volume_slider: HSlider = $Center/Panel/VBox/VolumeRow/VolumeSlider
+@onready var volume_slider: VolumeSlider = $Center/Panel/VBox/VolumeRow/VolumeSlider
 @onready var restart_btn: Button = $Center/Panel/VBox/ActionRow/RestartButton
 @onready var title_btn: Button = $Center/Panel/VBox/ActionRow/TitleButton
 
@@ -86,7 +86,7 @@ func _restyle() -> void:
 		b.remove_theme_font_size_override("font_size")
 	($Center/Panel/VBox/VolumeRow/Label as Label).add_theme_color_override("font_color", UiKit.INK)
 	vbox.add_child(UiKit.divider())
-	hint_bar = HintBar.new([["pause", "resume"], ["nav", "move"], ["accept", "select"]], 16, 26.0)
+	hint_bar = HintBar.new([["pause", "resume"], ["nav", "move"], ["adjust", "volume"], ["accept", "select"]], 16, 26.0)
 	vbox.add_child(hint_bar)
 
 

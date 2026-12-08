@@ -34,8 +34,8 @@
   },
   "prompts": {
     "_note": "Button names shown in the HUD, the balance gizmo and menus for the last used device (D-029). ASCII only. Rebindable actions (limbs, call_mom, pause) are read from KeyBindings instead (D-034); their entries here are the defaults for texts and tests. nav / page / adjust name the menu controls drawn by KeyHint.",
-    "keyboard": {"limb_lh": "Q", "limb_rh": "E", "limb_lk": "A", "limb_rk": "D", "aim": "MOUSE / ARROWS", "call_mom": "SPACE", "pause": "ESC", "accept": "ENTER", "back": "ESC", "nav": "ARROWS", "page": "PGUP / PGDN", "adjust": "LEFT / RIGHT"},
-    "gamepad": {"limb_lh": "LB", "limb_rh": "RB", "limb_lk": "LT", "limb_rk": "RT", "aim": "STICK", "call_mom": "A", "pause": "START", "accept": "A", "back": "B", "nav": "D-PAD", "page": "LB / RB", "adjust": "D-PAD"}
+    "keyboard": {"limb_lh": "Q", "limb_rh": "E", "limb_lk": "A", "limb_rk": "D", "aim": "MOUSE / ARROWS", "call_mom": "SPACE", "pause": "ESC", "accept": "ENTER", "back": "ESC", "nav": "ARROWS", "page": "PGUP / PGDN", "adjust": "- / +"},
+    "gamepad": {"limb_lh": "LB", "limb_rh": "RB", "limb_lk": "LT", "limb_rk": "RT", "aim": "STICK", "call_mom": "A", "pause": "START", "accept": "A", "back": "B", "nav": "D-PAD", "page": "LB / RB", "adjust": "LT / RT"}
   },
   "call_mom": {
     "_note": "D-029. Bean calls (bubble + giggle), Mama answers after reply_delay_sec with a hint for the room Bean is in and a floor arrow toward 'toward' (world x, z, or \"mom\") for arrow_sec.",
@@ -640,7 +640,8 @@
     "bind_swapped": "Swapped: {other} took the old key.",
     "reset_binds_done": "Back to the default buttons.",
     "listen_timeout_sec": 5.0,
-    "listen_grace_sec": 0.15
+    "listen_grace_sec": 0.15,
+    "volume_step": 0.1
   },
   "mom": {
     "room": "living",

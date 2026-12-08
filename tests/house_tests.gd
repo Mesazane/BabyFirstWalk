@@ -38,7 +38,7 @@ func _initialize() -> void:
 
 ## Every _ok() of a full run. A script error inside a test aborts the rest of that block without a
 ## FAIL line, so the harness checks the count too. Update it when tests are added or removed.
-const EXPECTED_TESTS := 242 + 6 + 4 + 26  # + D-034: settings keybinds, pause settings, ui_kit_tests.gd
+const EXPECTED_TESTS := 242 + 6 + 4 + 26 + 4  # + D-034 keybinds / pause settings / ui_kit_tests.gd, D-036 volume
 
 
 func _finish() -> void:
@@ -301,6 +301,34 @@ var _hint_seen: bool = false
 
 ## A controller button press + release pushed through the root viewport (GUI focus, then
 ## _unhandled_input), the same path a real gamepad takes.
+## D-036: the volume slider changes only with LT / RT (or - / +); D-pad left / right leave it.
+func _flow_volume_slider_checks(sp: Node, gs: Node) -> void:
+	sp.volume_slider.grab_focus()
+	_pad_trigger(JOY_AXIS_TRIGGER_RIGHT)
+	_ok(is_equal_approx(gs.master_volume, 0.5), "Volume: RT raises the volume one step", "%.2f" % gs.master_volume)
+	_pad_trigger(JOY_AXIS_TRIGGER_LEFT)
+	_ok(is_equal_approx(gs.master_volume, 0.4), "Volume: LT lowers it one step", "%.2f" % gs.master_volume)
+	for k in [KEY_MINUS, KEY_EQUAL]:
+		var e := InputEventKey.new()
+		e.keycode = k
+		e.pressed = true
+		root.push_input(e)
+	_ok(is_equal_approx(gs.master_volume, 0.4) and sp.volume_slider.has_focus(), "Volume: - / + on the keyboard step down and up", "%.2f" % gs.master_volume)
+	_pad_tap(JOY_BUTTON_DPAD_LEFT)
+	var owner: Control = root.gui_get_focus_owner()
+	_ok(is_equal_approx(gs.master_volume, 0.4) and not sp.volume_slider.has_focus() and sp.tabs[0].has_focus(), "Volume: D-pad left leaves the slider (no trap) without changing it", "%.2f %s" % [gs.master_volume, owner.name if owner != null else "none"])
+
+
+## A trigger pulled fully and released, through the viewport.
+func _pad_trigger(axis: JoyAxis) -> void:
+	for v in [1.0, 0.0]:
+		var e := InputEventJoypadMotion.new()
+		e.device = 0
+		e.axis = axis
+		e.axis_value = v
+		root.push_input(e)
+
+
 func _pad_tap(button: JoyButton) -> void:
 	for down in [true, false]:
 		var e := InputEventJoypadButton.new()
@@ -433,6 +461,7 @@ func _flow_settings_checks(title: Node) -> void:
 	var vol: float = gs.master_volume
 	sp.volume_slider.value = 0.4
 	_ok(is_equal_approx(gs.master_volume, 0.4) and sp.volume_value.text == "40%", "Settings: the slider sets the master volume", "%.2f %s" % [gs.master_volume, sp.volume_value.text])
+	_flow_volume_slider_checks(sp, gs)
 	sp.reset_btn.pressed.emit()
 	_ok(sp.is_confirming() and gs.best_time_sec == 42.0, "Settings: Reset Save Data asks first")
 	sp._unhandled_input(_action(&"ui_cancel"))

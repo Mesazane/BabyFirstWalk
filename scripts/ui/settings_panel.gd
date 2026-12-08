@@ -2,7 +2,7 @@ class_name SettingsPanel
 extends ModalPanel
 ## Settings (D-032, tabs and keybinds D-034), from the main menu and the pause menu. Tabs on the left,
 ## the page on the right:
-##   General     master volume and Reset Save Data (asks first; Cancel has the focus)
+##   General     master volume (LT / RT or - / +, D-036) and Reset Save Data (asks first; Cancel focused)
 ##   Keyboard    one row per rebindable action: press the key badge, then the new key (Esc cancels)
 ##   Controller  the same for controller buttons (any button cancels after listen_timeout_sec)
 ## Focusing a tab shows its page (D-pad up / down in the tab column); right moves into the page.
@@ -20,7 +20,7 @@ var tabs: Array[Button] = []
 var pages: Array[VBoxContainer] = []
 var active_tab: int = GENERAL
 
-var volume_slider: HSlider
+var volume_slider: VolumeSlider
 var volume_value: Label
 var reset_btn: Button
 var confirm_row: HBoxContainer
@@ -115,7 +115,7 @@ func _row(page: VBoxContainer, title: String) -> HBoxContainer:
 func _build_general(page: VBoxContainer) -> void:
 	_heading(page, "General")
 	var vrow := _row(page, "Volume")
-	volume_slider = HSlider.new()
+	volume_slider = VolumeSlider.new()
 	volume_slider.min_value = 0.0
 	volume_slider.max_value = 1.0
 	volume_slider.step = 0.05
@@ -323,10 +323,31 @@ func show_tab(i: int) -> void:
 	var first: Control = _first_item(i)
 	for t in tabs:
 		t.focus_neighbor_right = t.get_path_to(first) if first != null else NodePath()
+	# Left from anything in the page goes back to its tab: a geometric search could otherwise land on
+	# a menu button behind this modal (D-036).
+	for c in _page_items(i):
+		c.focus_neighbor_left = c.get_path_to(tabs[i])
+	volume_slider.focus_neighbor_right = NodePath(".")
 	if i == GENERAL:
 		_set_confirm(false)
 	else:
 		_set_status(i == CONTROLLER, _idle_status(i == CONTROLLER))
+
+
+func _page_items(i: int) -> Array[Control]:
+	var out: Array[Control] = []
+	match i:
+		GENERAL:
+			out.append_array([volume_slider, reset_btn, yes_btn])  # Cancel's left stays Yes
+		KEYBOARD:
+			for b in key_buttons.values():
+				out.append(b)
+			out.append(reset_keys_btn)
+		CONTROLLER:
+			for b in pad_buttons.values():
+				out.append(b)
+			out.append(reset_pads_btn)
+	return out
 
 
 func _first_item(i: int) -> Control:
