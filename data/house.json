@@ -636,10 +636,10 @@
   },
   "scoring": {
     "_note": "1 star for reaching Mama, +1 if falls + bonks <= max_mishaps (+ golden_mishap_bonus per golden item), +1 if time <= max_time_sec + golden_time_bonus_sec per golden item (D-030: detours for treasures are not punished). Best times under min_valid_best_time_sec are not real and are dropped from the save.",
-    "max_mishaps": 3,
-    "max_time_sec": 120,
-    "golden_time_bonus_sec": 20,
-    "golden_mishap_bonus": 1,
+    "max_mishaps": 6,
+    "max_time_sec": 180,
+    "golden_time_bonus_sec": 30,
+    "golden_mishap_bonus": 2,
     "min_valid_best_time_sec": 3.0
   }
 }
