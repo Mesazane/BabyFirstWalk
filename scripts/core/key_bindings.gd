@@ -2,12 +2,15 @@ class_name KeyBindings
 extends RefCounted
 ## Player keybinds (D-034). The defaults are the first entry of each action's "keys" / "joy" list in
 ## data/house.json "input"; a rebind replaces only that first entry, so the other keys stay as
-## fallbacks (Pause keeps Esc). Taking a key that another rebindable action uses swaps the two.
+## fallbacks. Taking a key that another rebindable action uses swaps the two. Pause is Esc only on the
+## keyboard and cannot be rebound there (D-035); its controller button can.
 ## Aim keys, the D-pad and Esc stay fixed (aiming and backing out of menus must always work).
 ## Overrides are saved by GameState in user://save.cfg ([keybinds]); a change re-binds the InputMap
 ## and tells InputDevice (bindings_changed) so every key hint updates.
 
 const ACTIONS: Array[String] = ["limb_lh", "limb_rh", "limb_lk", "limb_rk", "call_mom", "pause"]
+## Keyboard rebinds: Pause stays on Esc (D-035).
+const KEY_ACTIONS: Array[String] = ["limb_lh", "limb_rh", "limb_lk", "limb_rk", "call_mom"]
 const PAD_BUTTONS: Array[String] = ["A", "B", "X", "Y", "L1", "R1", "L2", "R2", "Start", "Back"]
 const RESERVED_KEYS: Array[String] = ["Escape"]
 const SECTION := "keybinds"
@@ -26,6 +29,10 @@ static var pads: Dictionary = {}  ## action -> pad button name (override of the 
 
 static func is_rebindable(action: String) -> bool:
 	return action in ACTIONS
+
+
+static func is_key_rebindable(action: String) -> bool:
+	return action in KEY_ACTIONS
 
 
 static func _spec(base: Dictionary, action: String) -> Dictionary:
@@ -81,7 +88,7 @@ static func reserved_keys() -> Array[String]:
 ## Rebinds `action` to keyboard key `key_name` (an OS key string such as "Q" or "Space").
 ## Returns {"ok": bool, "swapped": other action or "", "error": text}.
 static func set_key(action: String, key_name: String) -> Dictionary:
-	if not is_rebindable(action):
+	if not is_key_rebindable(action):
 		return {"ok": false, "swapped": "", "error": "not rebindable"}
 	if OS.find_keycode_from_string(key_name) == KEY_NONE:
 		return {"ok": false, "swapped": "", "error": "unknown key"}
@@ -89,7 +96,7 @@ static func set_key(action: String, key_name: String) -> Dictionary:
 		return {"ok": false, "swapped": "", "error": "reserved"}
 	var old: String = key(action)
 	var swapped: String = ""
-	for other in ACTIONS:
+	for other in KEY_ACTIONS:
 		if other != action and key(other) == key_name:
 			_store(keys, other, old, default_key(other))
 			swapped = other
@@ -177,7 +184,7 @@ static func read(cfg: ConfigFile) -> void:
 		if parts.size() != 2 or not is_rebindable(parts[1]):
 			continue
 		var v: String = str(cfg.get_value(SECTION, entry, ""))
-		if parts[0] == "key" and OS.find_keycode_from_string(v) != KEY_NONE and not (v in reserved_keys()):
+		if parts[0] == "key" and is_key_rebindable(parts[1]) and OS.find_keycode_from_string(v) != KEY_NONE and not (v in reserved_keys()):
 			keys[parts[1]] = v
 		elif parts[0] == "pad" and v in PAD_BUTTONS:
 			pads[parts[1]] = v

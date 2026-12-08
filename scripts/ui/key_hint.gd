@@ -6,7 +6,7 @@ extends Control
 ##             bumpers, LT / RT triggers, START / BACK, the stick and the D-pad
 ## Everything is drawn with polygons and the bundled font, so the web build shows it the same.
 ## `action` follows the last used device and the player's keybinds (InputDevice / KeyBindings) and
-## redraws when either changes. "P / ESC" draws two badges with a slash between them.
+## redraws when either changes. "MOUSE / ARROWS" draws two badges with a slash between them.
 
 const PAD_A := Color("#6CC24A")
 const PAD_B := Color("#E8434B")
@@ -18,7 +18,7 @@ const GAP := 6.0
 var action: String = ""
 ## -1 = the last used device, 0 = always keyboard, 1 = always controller.
 var device: int = -1
-## Only the first key of the action ("P" instead of "P / ESC").
+## Only the first key of the action ("MOUSE" instead of "MOUSE / ARROWS").
 var first_only: bool = false
 ## Fixed text instead of an action (with `device` 0 or 1).
 var fixed_text: String = ""
@@ -50,7 +50,7 @@ func is_gamepad() -> bool:
 	return InputDevice.gamepad_active if device < 0 else device == 1
 
 
-## The text this hint shows, e.g. "Q" or "P / ESC".
+## The text this hint shows, e.g. "Q" or "MOUSE / ARROWS".
 func text() -> String:
 	if fixed_text != "":
 		return fixed_text
@@ -59,7 +59,7 @@ func text() -> String:
 	return InputDevice.label_for(action, is_gamepad())
 
 
-## "[Q]" or "[P] [ESC]": the same prompt as plain text (tests, captions).
+## "[Q]" or "[MOUSE] [ARROWS]": the same prompt as plain text (tests, captions).
 func plain() -> String:
 	var out: Array[String] = []
 	for p in _parts:

@@ -2,7 +2,7 @@ class_name PauseMenu
 extends CanvasLayer
 ## Pause menu: Resume, How to Play (D-032), Settings (keybinds, D-034), Volume, Restart Run, Quit to
 ## Title. Fully usable with a controller (D-029): Resume takes focus when it opens, D-pad / stick move,
-## A presses, B or Start / Esc / P resumes. How to Play and Settings open on top; closing them returns
+## A presses, B or Start / Esc resumes. How to Play and Settings open on top; closing them returns
 ## here. Look (D-034): paper card, sticker title, mint Resume, key hints under the buttons.
 
 @onready var resume_btn: Button = $Center/Panel/VBox/ResumeButton
@@ -56,7 +56,7 @@ func _ready() -> void:
 	EventBus.pause_requested.connect(_on_pause_requested)
 
 
-## Esc / P / Start or B (ui_cancel) closes the menu again: gameplay nodes stop receiving input while
+## Esc / Start or B (ui_cancel) closes the menu again: gameplay nodes stop receiving input while
 ## the tree is paused.
 func _add_button(node_name: String, text: String, after: Control) -> Button:
 	var b := Button.new()

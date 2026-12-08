@@ -19,7 +19,7 @@ static func run(t: Object) -> void:
 
 	# --- defaults and keyboard rebinds ---
 	t._ok(KeyBindings.key("limb_lh") == "Q" and KeyBindings.pad("limb_lh") == "L1", "Keybinds: defaults come from house.json input (Q / LB)")
-	t._ok(KeyBindings.display("pause", false) == "P / ESC" and KeyBindings.display("pause", true) == "START", "Keybinds: Pause shows every key (P / ESC) and START")
+	t._ok(KeyBindings.display("pause", false) == "ESC" and KeyBindings.display("pause", true) == "START", "Keybinds: Pause is ESC on the keyboard (no P, D-035) and START")
 	var r: Dictionary = KeyBindings.set_key("limb_lh", "Z")
 	t._ok(r["ok"] and KeyBindings.key("limb_lh") == "Z" and dev_script.label_for("limb_lh", false) == "Z", "Keybinds: Left hand -> Z changes its prompt", str(r))
 	t._ok(_has_key("limb_lh", KEY_Z) and not _has_key("limb_lh", KEY_Q), "Keybinds: the InputMap follows the rebind (Z in, Q out)")
@@ -28,7 +28,7 @@ static func run(t: Object) -> void:
 	t._ok(not KeyBindings.set_key("limb_lh", "Escape")["ok"] and not KeyBindings.set_key("limb_lh", "Up")["ok"] and not KeyBindings.set_key("limb_lh", "I")["ok"], "Keybinds: Esc and the aim keys cannot be taken")
 	t._ok(not KeyBindings.set_key("limb_lh", "NotAKey")["ok"] and not KeyBindings.set_key("aim_up", "Z")["ok"], "Keybinds: unknown keys and fixed actions are refused")
 	r = KeyBindings.set_key("pause", "O")
-	t._ok(r["ok"] and _has_key("pause", KEY_O) and _has_key("pause", KEY_ESCAPE) and not _has_key("pause", KEY_P), "Keybinds: rebinding Pause keeps Esc")
+	t._ok(not r["ok"] and _has_key("pause", KEY_ESCAPE) and not _has_key("pause", KEY_O) and not _has_key("pause", KEY_P), "Keybinds: Pause stays on Esc (no keyboard rebind, no P)")
 
 	# --- save round trip ---
 	var cfg := ConfigFile.new()
@@ -36,7 +36,9 @@ static func run(t: Object) -> void:
 	KeyBindings.reset_keys()
 	t._ok(KeyBindings.keys.is_empty() and KeyBindings.key("limb_rh") == "E", "Keybinds: Reset Keys restores the defaults")
 	KeyBindings.read(cfg)
-	t._ok(KeyBindings.key("limb_rh") == "Z" and KeyBindings.key("pause") == "O" and KeyBindings.key("limb_lh") == "E" and KeyBindings.keys.size() == 3, "Keybinds: overrides survive a save / load (only real changes are stored)", str(KeyBindings.keys))
+	cfg.set_value(KeyBindings.SECTION, "key.pause", "O")
+	KeyBindings.read(cfg)
+	t._ok(KeyBindings.key("limb_rh") == "Z" and KeyBindings.key("pause") == "Escape" and KeyBindings.key("limb_lh") == "E" and KeyBindings.keys.size() == 2, "Keybinds: overrides survive a save / load (only real changes; an old Pause key is ignored)", str(KeyBindings.keys))
 	cfg.set_value(KeyBindings.SECTION, "key.limb_lk", "Escape")
 	cfg.set_value(KeyBindings.SECTION, "pad.limb_lk", "DpadUp")
 	KeyBindings.read(cfg)
@@ -58,12 +60,12 @@ static func run(t: Object) -> void:
 	t._ok(str(hi.trigger_action.get("L2", "")) == "limb_lk" and str(hi.trigger_action.get("R2", "")) == "limb_rk", "Keybinds: Reset Buttons gives LT / RT back to the knees")
 
 	# --- key hints ---
-	var kh := KeyHint.new("pause", 30.0, 0)
+	var kh := KeyHint.new("aim", 30.0, 0)
 	kh.refresh()
-	t._ok(kh.plain() == "[P] [ESC]" and kh.custom_minimum_size.x > 60.0, "KeyHint: P / ESC draws two keycaps", kh.plain())
+	t._ok(kh.plain() == "[MOUSE] [ARROWS]" and kh.custom_minimum_size.x > 60.0, "KeyHint: MOUSE / ARROWS draws two badges", kh.plain())
 	kh.first_only = true
 	kh.refresh()
-	t._ok(kh.plain() == "[P]", "KeyHint: first_only keeps one key")
+	t._ok(kh.plain() == "[MOUSE]", "KeyHint: first_only keeps one key")
 	var pad_hint := KeyHint.new("call_mom", 30.0, 1)
 	pad_hint.refresh()
 	t._ok(pad_hint.plain() == "[A]" and pad_hint._kind("A") == "face" and pad_hint._kind("LT") == "trigger" and pad_hint._kind("START") == "start", "KeyHint: controller glyphs (face button, trigger, Start)")

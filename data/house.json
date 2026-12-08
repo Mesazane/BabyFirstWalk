@@ -14,7 +14,7 @@
     "aim_left": {"keys": ["Left", "J"], "joy": ["DpadLeft"]},
     "aim_right": {"keys": ["Right", "L"], "joy": ["DpadRight"]},
     "call_mom": {"keys": ["Space"], "joy": ["A"]},
-    "pause": {"keys": ["P", "Escape"], "joy": ["Start"]}
+    "pause": {"keys": ["Escape"], "joy": ["Start"]}
   },
   "ui_input": {
     "_note": "Added to Godot's built-in ui_* actions so every menu works with a controller (D-029). LB / RB flip the How to Play slides (D-034).",
@@ -34,7 +34,7 @@
   },
   "prompts": {
     "_note": "Button names shown in the HUD, the balance gizmo and menus for the last used device (D-029). ASCII only. Rebindable actions (limbs, call_mom, pause) are read from KeyBindings instead (D-034); their entries here are the defaults for texts and tests. nav / page / adjust name the menu controls drawn by KeyHint.",
-    "keyboard": {"limb_lh": "Q", "limb_rh": "E", "limb_lk": "A", "limb_rk": "D", "aim": "MOUSE / ARROWS", "call_mom": "SPACE", "pause": "P / ESC", "accept": "ENTER", "back": "ESC", "nav": "ARROWS", "page": "PGUP / PGDN", "adjust": "LEFT / RIGHT"},
+    "keyboard": {"limb_lh": "Q", "limb_rh": "E", "limb_lk": "A", "limb_rk": "D", "aim": "MOUSE / ARROWS", "call_mom": "SPACE", "pause": "ESC", "accept": "ENTER", "back": "ESC", "nav": "ARROWS", "page": "PGUP / PGDN", "adjust": "LEFT / RIGHT"},
     "gamepad": {"limb_lh": "LB", "limb_rh": "RB", "limb_lk": "LT", "limb_rk": "RT", "aim": "STICK", "call_mom": "A", "pause": "START", "accept": "A", "back": "B", "nav": "D-PAD", "page": "LB / RB", "adjust": "D-PAD"}
   },
   "call_mom": {
@@ -631,7 +631,7 @@
     "reset_done": "Save data cleared.",
     "general_note": "Volume and keybinds are kept when you reset your save data.",
     "actions": {"limb_lh": "Left hand", "limb_rh": "Right hand", "limb_lk": "Left knee / leg", "limb_rk": "Right knee / leg", "call_mom": "Call Mama", "pause": "Pause"},
-    "key_note": "Pick an action, then press its new key. Esc and the aim keys stay fixed.",
+    "key_note": "Pick an action, then press its new key. Esc (pause and back) and the aim keys stay fixed.",
     "pad_connected": "Controller connected. Pick an action, then press its new button.",
     "pad_missing": "Connect a controller to change its buttons.",
     "listen_key": "Press a key for {action}...  (Esc cancels)",

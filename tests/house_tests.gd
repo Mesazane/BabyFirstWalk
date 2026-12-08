@@ -1171,10 +1171,13 @@ func _test_input_device_and_bindings() -> void:
 			enter_kept = true
 	_ok(enter_kept, "UI: binding gamepad buttons keeps Enter on ui_accept")
 	var p_key := false
+	var esc_key := false
 	for e in InputMap.action_get_events("pause"):
 		if e is InputEventKey and (e as InputEventKey).physical_keycode == KEY_P:
 			p_key = true
-	_ok(p_key, "Input: P pauses as well as Esc")
+		if e is InputEventKey and (e as InputEventKey).physical_keycode == KEY_ESCAPE:
+			esc_key = true
+	_ok(esc_key and not p_key, "Input: Esc pauses, P does not (D-035)")
 	var aim_keys: int = 0
 	for a in ["aim_up", "aim_down", "aim_left", "aim_right"]:
 		aim_keys += InputMap.action_get_events(a).size()

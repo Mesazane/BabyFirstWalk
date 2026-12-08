@@ -167,7 +167,7 @@ func _build_bindings(page: VBoxContainer, pad: bool) -> void:
 	status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	page.add_child(status)
 	var names: Dictionary = _texts().get("actions", {}) as Dictionary
-	for a in KeyBindings.ACTIONS:
+	for a in (KeyBindings.ACTIONS if pad else KeyBindings.KEY_ACTIONS):
 		var row := _row(page, str(names.get(a, a)))
 		var b := make_button("", 220)
 		b.name = ("Pad_" if pad else "Key_") + a
@@ -334,7 +334,7 @@ func _first_item(i: int) -> Control:
 		GENERAL:
 			return volume_slider
 		KEYBOARD:
-			return key_buttons.get(KeyBindings.ACTIONS[0])
+			return key_buttons.get(KeyBindings.KEY_ACTIONS[0])
 		CONTROLLER:
 			return pad_buttons.get(KeyBindings.ACTIONS[0])
 	return null
