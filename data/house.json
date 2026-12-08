@@ -600,7 +600,12 @@
   ],
   "achievement_toast": {"_note": "D-031 toast: slides in at the right under the treasures panel, holds hold_sec, queues several.", "slide_sec": 0.35, "hold_sec": 2.8, "top_px": 180},
   "credits": {
-    "_note": "Main menu > Credits (D-032). Plain ASCII so the web build needs no extra font.",
+    "_note": "Main menu > Credits (D-032). Plain ASCII so the web build needs no extra font. team = the 'Kelompok' section at the top (D-038): NRP and name per member.",
+    "team_title": "Kelompok",
+    "team": [
+      {"nrp": "5025231233", "name": "Muhammad Farrel Fathin Wibowo"},
+      {"nrp": "3025231215", "name": "Ryan Marvin Sirait"}
+    ],
     "lines": [
       {"role": "Game", "text": "Baby First Step - made with Godot Engine 4 (MIT)"},
       {"role": "Baby (Bean)", "text": "weirdfella - cgtrader.com/designers/weirdfella"},
