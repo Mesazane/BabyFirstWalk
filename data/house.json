@@ -604,7 +604,7 @@
     "team_title": "Kelompok",
     "team": [
       {"nrp": "5025231233", "name": "Muhammad Farrel Fathin Wibowo"},
-      {"nrp": "3025231215", "name": "Ryan Marvin Sirait"}
+      {"nrp": "5025231215", "name": "Ryan Marvin Sirait"}
     ],
     "lines": [
       {"role": "Game", "text": "Baby First Step - made with Godot Engine 4 (MIT)"},
