@@ -16,15 +16,15 @@ func _build() -> void:
 	for e in (HouseConfig.section("credits").get("lines", []) as Array):
 		if not e is Dictionary:
 			continue
-		var role := make_label(str((e as Dictionary).get("role", "")), 18, Color("#C8961E"))
+		var role := make_label(str((e as Dictionary).get("role", "")), 18, UiKit.MUTED)
 		role.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		grid.add_child(role)
 		var t := make_label(str((e as Dictionary).get("text", "")), 18)
 		grid.add_child(t)
 		lines.append(t)
-	content.add_child(make_label("Thank you for playing!", 20))
+	content.add_child(UiKit.display_label("Thank you for playing!", 22))
 	(content.get_child(content.get_child_count() - 1) as Label).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	close_btn = make_button("Close", 200)
+	close_btn = make_button("Close", 200, true)
 	close_btn.pressed.connect(close)
 	footer.add_child(close_btn)
 	first_focus = close_btn

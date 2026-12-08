@@ -25,7 +25,7 @@ var _presses: Array[String] = []  ## actions whose trigger was pressed since the
 func setup(data: Dictionary) -> void:
 	cfg = data.get("gamepad", {}) as Dictionary
 	trigger_action.clear()
-	var inp: Dictionary = data.get("input", {}) as Dictionary
+	var inp: Dictionary = KeyBindings.effective_input(data.get("input", {}) as Dictionary)
 	for action in inp.keys():
 		if not (inp[action] is Dictionary):
 			continue

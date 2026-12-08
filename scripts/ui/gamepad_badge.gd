@@ -4,9 +4,9 @@ extends Control
 ## web build cannot show. `active` = the controller is the last used device (filled + label lit).
 
 const SIZE := Vector2(132, 40)
-const BROWN := Color("#4A3428")
-const CREAM := Color("#FFF4E0")
-const MINT := Color("#8FD6C2")
+const BROWN := UiKit.INK
+const CREAM := UiKit.PAPER
+const MINT := UiKit.MINT
 
 var active: bool = false
 
@@ -19,18 +19,12 @@ func _init() -> void:
 func _draw() -> void:
 	draw_style_box(_box(), Rect2(Vector2.ZERO, SIZE))
 	draw_gamepad(self, Vector2(26, SIZE.y * 0.5), 1.0, MINT if active else Color(MINT, 0.45), BROWN)
-	var font: Font = get_theme_default_font()
 	var col: Color = BROWN if active else Color(BROWN, 0.55)
-	draw_string(font, Vector2(52, SIZE.y * 0.5 + 6), "Controller", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, col)
+	draw_string(UiKit.display_font(), Vector2(52, SIZE.y * 0.5 + 6), "Controller", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, col)
 
 
 func _box() -> StyleBoxFlat:
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(CREAM, 0.9)
-	sb.border_color = BROWN
-	sb.set_border_width_all(2)
-	sb.set_corner_radius_all(10)
-	return sb
+	return UiKit.box(Color(CREAM, 0.95), 10, UiKit.INK_SMALL, UiKit.SHADOW_SMALL if active else Vector2.ZERO)
 
 
 ## A gamepad silhouette centred on `c` (about 36 x 22 px at scale 1), reusable by other screens.

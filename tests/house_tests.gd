@@ -38,7 +38,7 @@ func _initialize() -> void:
 
 ## Every _ok() of a full run. A script error inside a test aborts the rest of that block without a
 ## FAIL line, so the harness checks the count too. Update it when tests are added or removed.
-const EXPECTED_TESTS := 242
+const EXPECTED_TESTS := 242 + 6 + 4 + 26  # + D-034: settings keybinds, pause settings, ui_kit_tests.gd
 
 
 func _finish() -> void:
@@ -75,6 +75,8 @@ func _process(delta: float) -> bool:
 		return false
 	if _flow_stage == -1:
 		_test_floor()  # needs nodes inside the tree (global transforms), so it runs on the first frame
+		root.get_node("GameState").persistence_enabled = false  # rebinds save through GameState
+		load("res://tests/ui_kit_tests.gd").run(self)  # D-034: keybinds, key hints, theme
 		_start_flow_test()
 		return false
 	_flow_frames += 1
@@ -137,6 +139,9 @@ func _process(delta: float) -> bool:
 			if _flow_frames == 16:
 				var pm: Node = _main.pause_menu
 				_ok(pm.visible and pm.howto_btn.has_focus(), "Pause: closing How to Play goes back to the pause menu, focus on How to Play")
+				_flow_pause_settings_checks()
+			if _flow_frames == 19:
+				_ok(_main.pause_menu.settings_btn.has_focus(), "Pause: closing Settings puts the focus on Settings")
 				root.get_node("GameState").set_paused(false)
 			if _flow_frames > 200:
 				_ok(level.mom.turned, "Flow: Mama turns around after the call")
@@ -376,6 +381,18 @@ func _flow_pause_tutorial_checks() -> void:
 	_ok(not tut.visible and pm.visible, "Pause: B / ui_cancel closes the slides, the pause menu stays")
 
 
+## D-034: Settings (keybinds) from the pause menu.
+func _flow_pause_settings_checks() -> void:
+	var pm: Node = _main.pause_menu
+	pm.settings_btn.pressed.emit()
+	var sp: Node = pm.settings_panel
+	_ok(sp.visible and sp.layer > pm.layer, "Pause: Settings (keybinds) opens above the pause menu")
+	pm._unhandled_input(_action(&"pause"))
+	_ok(root.get_node("GameState").is_paused and sp.visible, "Pause: Start / Esc does not resume the game under Settings")
+	sp._unhandled_input(_action(&"ui_cancel"))
+	_ok(not sp.visible and pm.visible, "Pause: B / ui_cancel closes Settings, the pause menu stays")
+
+
 func _flow_menu_checks(title: Node) -> void:
 	var names: Array = []
 	for b in title.buttons:
@@ -444,8 +461,37 @@ func _flow_settings_checks(title: Node) -> void:
 	gs.save_path = gs.SAVE_PATH
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(scratch))
 	sp.volume_slider.value = vol
+	_flow_settings_keybind_checks(sp)
 	sp._unhandled_input(_action(&"ui_cancel"))
 	_ok(not sp.visible, "Settings: B / ui_cancel closes it")
+
+
+## D-034: tabs and rebinding from the Settings panel.
+func _flow_settings_keybind_checks(sp: Node) -> void:
+	_ok(sp.tabs.size() == 3 and sp.pages[0].visible and not sp.pages[1].visible, "Settings: General / Keyboard / Controller tabs, General first")
+	sp.tabs[1].grab_focus()
+	_ok(sp.active_tab == 1 and sp.pages[1].visible and not sp.pages[0].visible, "Settings: focusing a tab shows its page")
+	sp.begin_listen("call_mom", false)
+	_ok(sp.listening == "call_mom" and sp.key_buttons["call_mom"].text == "Press...", "Settings: a key row waits for the new key")
+	sp.apply_listen("C")
+	_ok(sp.listening == "" and KeyBindings.key("call_mom") == "C" and root.get_node("InputDevice").label_for("call_mom", false) == "C", "Settings: the next key becomes the binding and its prompt")
+	sp.begin_listen("call_mom", false)
+	sp._listen_t = 1.0
+	var esc := InputEventKey.new()
+	esc.pressed = true
+	esc.keycode = KEY_ESCAPE
+	esc.physical_keycode = KEY_ESCAPE
+	sp._input(esc)
+	_ok(sp.listening == "" and KeyBindings.key("call_mom") == "C" and sp.visible, "Settings: Esc cancels a rebind without closing Settings")
+	KeyBindings.reset_keys()
+	var dev: Node = root.get_node("InputDevice")
+	var pads: int = dev.pad_count
+	dev.pad_count = 0
+	sp.show_tab(2)
+	sp.begin_listen("limb_lh", true)
+	_ok(sp.listening == "" and sp.pad_status.text == str(HouseConfig.section("settings_menu").get("pad_missing", "")), "Settings: the controller page asks for a controller first")
+	dev.pad_count = pads
+	sp.show_tab(0)
 
 
 func _flow_tutorial_checks(title: Node) -> void:

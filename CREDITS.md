@@ -26,6 +26,10 @@ The pack folder keeps its original `License.txt`.
 
 `assets/models/cat/cat.glb` is `../AssetTransit/cat_rigged.glb` copied unchanged (the coat colours come from `shaders/cat_coat.gdshader`, D-030); the project owner's `../Credits.txt` lists the cat at https://skfb.ly/6VG9n. `assets/models/milk/milk_bottle.glb` is `../AssetTransit/botol_susu.glb`, supplied by the project owner (the "Milk Bottle" link in `../Credits.txt`, https://skfb.ly/QUGG, may belong to the older `baby_milk_bottle.glb` instead). **Confirm the licences and add the required attribution before publishing a build** (the CC0 statement above does not cover these).
 
+## Fonts
+
+Fredoka (Medium and Bold), Copyright 2016 The Fredoka Project Authors (https://github.com/hafontia/Fredoka-One), **SIL Open Font License 1.1**. Copied from the MathGate project (D-034); the licence text is in `assets/fonts/OFL.txt`.
+
 ## Original work
 
 - Nursery props and wall decor in Bean's room: built in code from primitives (`scripts/house/nursery_kit.gd`, D-028), no third-party assets.

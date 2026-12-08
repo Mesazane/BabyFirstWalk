@@ -1,18 +1,21 @@
 class_name ModalPanel
 extends CanvasLayer
-## Base for the menu modals (D-032): dim backdrop, a cream card with a title, a content box and a
-## footer row. open() shows it and focuses `first_focus`; B / Esc (ui_cancel) or close() hides it and
-## emits `closed`, so the opener can take focus back. Runs while the game is paused.
+## Base for the menu modals (D-032, look D-034): dim cocoa backdrop, a paper card with an ink outline
+## and hard shadow, a tilted sticker title, a content box, a footer row and a key-hint bar under it.
+## open() shows it and focuses `first_focus`; B / Esc (ui_cancel) or close() hides it and emits
+## `closed`, so the opener can take focus back. Runs while the game is paused.
 ## Subclasses build their content in _build() and refresh it in _on_open().
 
 signal closed
 
-const BROWN := Color("#4A3428")
-const CREAM := Color("#FFF4E0")
+const BROWN := UiKit.INK
+const CREAM := UiKit.PAPER
 
+var title_stamp: Stamp
 var title_label: Label
 var content: VBoxContainer
 var footer: HBoxContainer
+var hint_bar: HintBar
 var card: PanelContainer
 var first_focus: Control = null
 var card_min_width: float = 520.0
@@ -23,7 +26,7 @@ func _ready() -> void:
 		layer = 15
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	var backdrop := ColorRect.new()
-	backdrop.color = Color(0.17, 0.12, 0.14, 0.55)
+	backdrop.color = UiKit.BACKDROP
 	backdrop.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(backdrop)
 	var center := CenterContainer.new()
@@ -31,30 +34,26 @@ func _ready() -> void:
 	add_child(center)
 	card = PanelContainer.new()
 	card.custom_minimum_size.x = card_min_width
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(CREAM, 0.98)
-	sb.border_color = BROWN
-	sb.set_border_width_all(4)
-	sb.set_corner_radius_all(18)
-	sb.content_margin_left = 26
-	sb.content_margin_right = 26
-	sb.content_margin_top = 18
-	sb.content_margin_bottom = 18
-	card.add_theme_stylebox_override("panel", sb)
+	card.add_theme_stylebox_override("panel", UiKit.panel_box())
 	center.add_child(card)
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 12)
 	card.add_child(v)
-	title_label = make_label("", 34)
-	title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	v.add_child(title_label)
+	title_stamp = Stamp.new("", 32, UiKit.PAPER, -2.0)
+	title_stamp.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	title_label = title_stamp.label
+	title_label.resized.connect(title_stamp._fit)
+	v.add_child(title_stamp)
 	content = VBoxContainer.new()
 	content.add_theme_constant_override("separation", 8)
 	v.add_child(content)
+	v.add_child(UiKit.divider())
 	footer = HBoxContainer.new()
 	footer.alignment = BoxContainer.ALIGNMENT_CENTER
-	footer.add_theme_constant_override("separation", 14)
+	footer.add_theme_constant_override("separation", 16)
 	v.add_child(footer)
+	hint_bar = HintBar.new(_hints(), 16, 26.0)
+	v.add_child(hint_bar)
 	_build()
 	visible = false
 
@@ -62,6 +61,11 @@ func _ready() -> void:
 ## Override: fill `content` / `footer`, set `first_focus`.
 func _build() -> void:
 	pass
+
+
+## Override: the key hints under the footer.
+func _hints() -> Array:
+	return [["nav", "move"], ["accept", "select"], ["back", "close"]]
 
 
 ## Override: refresh before showing.
@@ -84,17 +88,16 @@ func close() -> void:
 
 
 func make_label(text: String, px: int, col: Color = BROWN) -> Label:
-	var l := Label.new()
-	l.text = text
-	l.add_theme_font_size_override("font_size", px)
-	l.add_theme_color_override("font_color", col)
-	return l
+	return UiKit.label(text, px, col)
 
 
-func make_button(text: String, min_w: float = 180.0) -> Button:
+## `primary` = the main action of the card (mint).
+func make_button(text: String, min_w: float = 180.0, primary: bool = false) -> Button:
 	var b := Button.new()
 	b.text = text
-	b.custom_minimum_size = Vector2(min_w, 0)
+	b.custom_minimum_size = Vector2(min_w, 48)
+	if primary:
+		b.theme_type_variation = UiKit.PRIMARY
 	return b
 
 

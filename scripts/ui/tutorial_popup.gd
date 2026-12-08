@@ -40,7 +40,7 @@ func _build() -> void:
 	content.add_child(dots)
 	prev_btn = make_button("< Prev", 170)
 	prev_btn.pressed.connect(prev_page)
-	next_btn = make_button("Next >", 170)
+	next_btn = make_button("Next >", 170, true)
 	next_btn.pressed.connect(next_page)
 	close_btn = make_button("Close", 170)
 	close_btn.pressed.connect(close)
@@ -52,6 +52,10 @@ func _build() -> void:
 		if visible:
 			show_page(page)
 	)
+
+
+func _hints() -> Array:
+	return [["page", "flip"], ["nav", "move"], ["accept", "select"], ["back", "close"]]
 
 
 func _on_open() -> void:
@@ -98,8 +102,8 @@ func _draw_dots() -> void:
 	for k in range(n):
 		var c := Vector2(x0 + gap * k, dots.size.y * 0.5)
 		if k == page:
-			dots.draw_circle(c, 7.0, Color("#F5C84C"))
-			dots.draw_arc(c, 7.0, 0.0, TAU, 20, BROWN, 2.0, true)
+			dots.draw_circle(c, 7.0, UiKit.MINT)
+			dots.draw_arc(c, 7.0, 0.0, TAU, 20, BROWN, 2.5, true)
 		else:
 			dots.draw_circle(c, 5.0, Color(BROWN, 0.3))
 

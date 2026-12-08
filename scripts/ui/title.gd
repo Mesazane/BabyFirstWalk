@@ -1,17 +1,15 @@
 class_name TitleScreen
 extends Control
-## Main menu (D-032): Bean's nursery built live behind a menu card (the real room from data/house.json
+## Main menu (D-032, look D-034): Bean's nursery built live behind a menu column (the real room from data/house.json
 ## through HouseBuilder, the isometric camera and the wall cutaway), with Bean crawling between wander
 ## points on the real CrawlSim + BabyAvatar. Buttons: Play, How to Play, Achievements, Settings,
 ## Credits; each opens a ModalPanel and takes the focus back when it closes. Mouse, keyboard or gamepad
 ## (D-pad / stick move, A presses, B / Esc closes a panel). Play also unlocks web audio, and before the
-## very first run it shows the How to Play slides first. Numbers: data/house.json "main_menu".
+## very first run it shows the How to Play slides first. Key hints at the bottom follow the device.
+## Numbers and texts: data/house.json "main_menu".
 
 const SIM_DT := 1.0 / 120.0
 const GAIT_PAIRS: Array = [[true, false, false, true], [false, true, true, false]]  # LH+RK, RH+LK
-const HINT := "{nav} move   [{accept}] select   [{back}] back"
-const BROWN := Color("#4A3428")
-const CREAM := Color("#FFF4E0")
 
 var play_btn: Button
 var howto_btn: Button
@@ -20,7 +18,8 @@ var settings_btn: Button
 var credits_btn: Button
 var buttons: Array[Button] = []
 var best_time_label: Label
-var hint_label: Label
+var best_stamp: Stamp
+var hint_bar: HintBar
 var achievements_panel: AchievementsPanel
 var settings_panel: SettingsPanel
 var credits_panel: CreditsPanel
@@ -47,8 +46,6 @@ func _ready() -> void:
 	_build_menu()
 	_build_panels()
 	refresh()
-	refresh_controls()
-	InputDevice.device_changed.connect(func(_g: bool) -> void: refresh_controls())
 	UiFocus.grab_later(play_btn)  # Enter / A starts without a mouse (D-029)
 
 
@@ -145,81 +142,95 @@ func bean_pos() -> Vector2:
 	return _crawl.pos
 
 
-# --- menu card ------------------------------------------------------------------------------------
+# --- menu column (look: D-034) ----------------------------------------------------------------------
 
 func _build_menu() -> void:
-	var card := PanelContainer.new()
-	card.name = "MenuCard"
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(CREAM, 0.94)
-	sb.border_color = BROWN
-	sb.set_border_width_all(4)
-	sb.set_corner_radius_all(22)
-	sb.content_margin_left = 30
-	sb.content_margin_right = 30
-	sb.content_margin_top = 22
-	sb.content_margin_bottom = 20
-	sb.shadow_color = Color(0, 0, 0, 0.18)
-	sb.shadow_size = 10
-	card.add_theme_stylebox_override("panel", sb)
-	card.anchor_top = 0.5
-	card.anchor_bottom = 0.5
-	card.offset_left = 48
-	card.offset_right = 448
-	card.offset_top = -318
-	card.offset_bottom = 318
-	add_child(card)
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 10)
-	v.alignment = BoxContainer.ALIGNMENT_CENTER
-	card.add_child(v)
+	# Warm cocoa fade from the left keeps the column readable over the bright nursery.
+	var fade := UiKit.side_fade(Color(UiKit.INK, 0.82), 0.3, 0.62)
+	fade.name = "SideFade"
+	add_child(fade)
+	var col := VBoxContainer.new()
+	col.name = "MenuColumn"
+	col.add_theme_constant_override("separation", 10)
+	col.alignment = BoxContainer.ALIGNMENT_CENTER
+	col.anchor_bottom = 1.0
+	col.offset_left = 64
+	col.offset_right = 64 + 420
+	col.offset_top = 20
+	col.offset_bottom = -78
+	add_child(col)
 
-	var title := _label("Baby First Step", 52, Color("#8FD6C2"))
-	title.add_theme_color_override("font_outline_color", BROWN)
-	title.add_theme_constant_override("outline_size", 8)
-	v.add_child(title)
-	var sub := _label("Crawl out of your room, stand up,\nand run to Mama!", 19, BROWN)
-	v.add_child(sub)
-	best_time_label = _label("", 20, Color("#D9726A"))
-	v.add_child(best_time_label)
-	var gap := Control.new()
-	gap.custom_minimum_size.y = 6
-	v.add_child(gap)
+	col.add_child(_build_logo())
+	var tape := Stamp.new(str(cfg.get("subtitle", "Crawl out of your room, stand up, and run to Mama!")), 18, UiKit.PEACH, -1.0)
+	tape.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	col.add_child(tape)
+	best_stamp = Stamp.new("", 18, UiKit.GOLD, 2.0)
+	best_stamp.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	best_time_label = best_stamp.label
+	col.add_child(best_stamp)
 
-	play_btn = _menu_button("Play", v, 30)
-	howto_btn = _menu_button("How to Play", v)
-	achievements_btn = _menu_button("Achievements", v)
-	settings_btn = _menu_button("Settings", v)
-	credits_btn = _menu_button("Credits", v)
+	var btns := VBoxContainer.new()
+	btns.add_theme_constant_override("separation", 14)
+	var pad_top := Control.new()
+	pad_top.custom_minimum_size.y = 4
+	btns.add_child(pad_top)
+	col.add_child(btns)
+	play_btn = _menu_button("Play", btns, 28)
+	play_btn.theme_type_variation = UiKit.PRIMARY
+	howto_btn = _menu_button("How to Play", btns)
+	achievements_btn = _menu_button("Achievements", btns)
+	settings_btn = _menu_button("Settings", btns)
+	credits_btn = _menu_button("Credits", btns)
 	play_btn.name = "PlayButton"
 	achievements_btn.name = "AchievementsButton"
 	# Wrap-around focus: down from Credits goes back to Play.
 	play_btn.focus_neighbor_top = play_btn.get_path_to(credits_btn)
 	credits_btn.focus_neighbor_bottom = credits_btn.get_path_to(play_btn)
-
-	hint_label = _label("", 15, Color(BROWN, 0.7))
-	v.add_child(hint_label)
 	play_btn.pressed.connect(_on_play)
 
+	var pill := PanelContainer.new()
+	pill.name = "HintPill"
+	pill.add_theme_stylebox_override("panel", UiKit.hud_box())
+	pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pill.anchor_top = 1.0
+	pill.anchor_bottom = 1.0
+	pill.offset_left = 64
+	pill.offset_top = -62
+	pill.offset_bottom = -20
+	pill.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	add_child(pill)
+	hint_bar = HintBar.new([["nav", "move"], ["accept", "select"], ["back", "back"]], 16, 26.0)
+	pill.add_child(hint_bar)
 
-func _menu_button(text: String, parent: Control, px: int = 24) -> Button:
+
+## The title as three stacked, tilted word stickers (cream, mint, cream), built from text.
+func _build_logo() -> Control:
+	var holder := Control.new()
+	holder.name = "Logo"
+	holder.custom_minimum_size = Vector2(420, 172)
+	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var words: Array = cfg.get("logo_words", ["Baby", "First", "Step"]) as Array
+	var fills: Array[Color] = [UiKit.PAPER, UiKit.MINT, UiKit.PAPER]
+	var tilts: Array[float] = [-4.0, 3.0, -2.0]
+	var offsets: Array[Vector2] = [Vector2(0, 0), Vector2(118, 50), Vector2(34, 104)]
+	for i in mini(words.size(), 3):
+		var st := Stamp.new(str(words[i]), 50, fills[i], tilts[i])
+		st.name = "Word%d" % i
+		holder.add_child(st)
+		st.position = offsets[i]
+		st.size = st.get_combined_minimum_size()
+	return holder
+
+
+func _menu_button(text: String, parent: Control, px: int = 22) -> Button:
 	var b := Button.new()
 	b.text = text
-	b.custom_minimum_size = Vector2(320, 56 if px <= 24 else 66)
-	b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	b.custom_minimum_size = Vector2(320, 46 if px <= 22 else 58)
+	b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	b.add_theme_font_size_override("font_size", px)
 	parent.add_child(b)
 	buttons.append(b)
 	return b
-
-
-func _label(text: String, px: int, col: Color) -> Label:
-	var l := Label.new()
-	l.text = text
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	l.add_theme_font_size_override("font_size", px)
-	l.add_theme_color_override("font_color", col)
-	return l
 
 
 func _build_panels() -> void:
@@ -271,15 +282,9 @@ func _on_tutorial_closed() -> void:
 	UiFocus.grab_later(howto_btn)
 
 
-## Button hints in the names of the last used device (D-029).
-func refresh_controls() -> void:
-	var l: Dictionary = InputDevice.labels()
-	l["nav"] = "D-PAD" if InputDevice.gamepad_active else "ARROWS"
-	hint_label.text = HINT.format(l)
-
-
 func refresh() -> void:
 	if GameState.best_time_sec > 0.0:
 		best_time_label.text = "Best Time: %.1f s" % GameState.best_time_sec
 	else:
 		best_time_label.text = "Reach Mama before naptime!"
+	best_stamp._fit()

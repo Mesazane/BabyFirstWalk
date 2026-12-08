@@ -76,8 +76,9 @@ const JOY_BUTTONS: Dictionary = {
 ## Adds the house actions to the InputMap (idempotent). L2 / R2 are not bound here: HouseInput reads
 ## the trigger axes itself with hysteresis (D-029). "ui_input" adds gamepad buttons to Godot's ui_*
 ## actions (ui_accept has no gamepad button by default) without removing the built-in keys.
+## Player keybinds (KeyBindings, D-034) replace the first key / button of each rebindable action.
 static func bind_input() -> void:
-	var inp: Dictionary = section("input")
+	var inp: Dictionary = KeyBindings.effective_input(section("input"))
 	for action in inp.keys():
 		if str(action).begins_with("_"):
 			continue
