@@ -302,9 +302,14 @@ static func _rocking_chair(k: Kit, cushion: Color) -> void:
 
 ## Pastel chest with the lid propped open and toys peeking out.
 static func _toy_chest(k: Kit, color: Color) -> void:
-	k.box(Vector3(0.7, 0.38, 0.42), Vector3(0, 0.22, 0), color)
+	# Body top (0.385) sits below the rim top (0.41): equal heights z-fought (D-037). The rim is an open
+	# frame, so the toys inside stay visible.
+	k.box(Vector3(0.7, 0.345, 0.42), Vector3(0, 0.2125, 0), color)
 	k.box(Vector3(0.72, 0.04, 0.44), Vector3(0, 0.05, 0), WHITE)
-	k.box(Vector3(0.72, 0.04, 0.44), Vector3(0, 0.39, 0), WHITE)
+	for sz in [-1.0, 1.0]:
+		k.box(Vector3(0.72, 0.04, 0.035), Vector3(0, 0.39, sz * 0.2025), WHITE)
+	for sx in [-1.0, 1.0]:
+		k.box(Vector3(0.035, 0.04, 0.37), Vector3(sx * 0.3425, 0.39, 0), WHITE)
 	for sx in [-1.0, 1.0]:
 		for sz in [-1.0, 1.0]:
 			k.sphere(0.03, Vector3(sx * 0.31, 0.025, sz * 0.17), WOOD)
