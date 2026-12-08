@@ -256,13 +256,13 @@ func _process(delta: float) -> bool:
 				_ok(title.tutorial.visible, "Pad: A on How to Play opens the slides")
 			if _flow_frames == 37:
 				var tut: Node = _main._current_screen.tutorial
-				_ok(tut.next_btn.has_focus(), "Pad: the slides focus Next")
+				_ok(root.gui_get_focus_owner() == null, "Pad: the slides hold no button focus (D-040: keys drive them)")
 				_pad_tap(JOY_BUTTON_A)
-				_ok(tut.page == 1, "Pad: A on Next flips the slide")
-				_pad_tap(JOY_BUTTON_DPAD_RIGHT)
-				_ok(tut.close_btn.has_focus(), "Pad: D-pad right moves Next -> Close")
-				_pad_tap(JOY_BUTTON_A)
-				_ok(not tut.visible, "Pad: A on Close shuts the slides")
+				_ok(tut.page == 1 and tut.visible, "Pad: A goes to the next slide")
+				_pad_tap(JOY_BUTTON_DPAD_LEFT)
+				_ok(tut.page == 0, "Pad: D-pad left flips back")
+				_pad_tap(JOY_BUTTON_B)
+				_ok(not tut.visible, "Pad: B shuts the slides")
 			if _flow_frames == 40:
 				var title: Node = _main._current_screen
 				_ok(title.howto_btn.has_focus(), "Pad: focus is back on How to Play")
@@ -529,16 +529,16 @@ func _flow_settings_keybind_checks(sp: Node) -> void:
 func _flow_tutorial_checks(title: Node) -> void:
 	var tut: Node = title.tutorial
 	var slides: Array = HouseConfig.section("tutorial").get("slides", []) as Array
-	_ok(tut.visible and tut.page == 0 and tut.next_btn.has_focus() and tut.prev_btn.disabled, "Tutorial: opens on slide 1, Next focused, Prev off")
+	_ok(tut.visible and tut.page == 0 and tut.prev_btn.disabled and tut.prev_btn.focus_mode == Control.FOCUS_NONE and tut.next_btn.focus_mode == Control.FOCUS_NONE, "Tutorial: opens on slide 1, Prev off, arrow buttons take no focus")
 	_ok(tut.title_label.text == str(slides[0].get("title", "")) and not tut.body.text.contains("{") and tut.art.kind == "crawl", "Tutorial: slide 1 shows its title, filled-in text and the crawl diagram")
 	_ok(tut.body.text.contains("[Q]") or tut.body.text.contains("[LB]"), "Tutorial: texts use the current device's button names", tut.body.text.left(60))
 	tut._unhandled_input(_action(&"ui_page_down"))
 	_ok(tut.page == 1 and tut.art.kind == "turn" and not tut.prev_btn.disabled, "Tutorial: page down / shoulder flips to slide 2")
 	tut.prev_page()
 	_ok(tut.page == 0, "Tutorial: Prev goes back")
-	for i in range(3):
-		tut.next_page()
-	_ok(tut.page == 3 and tut.next_btn.text == "Let's go!" and tut.art.kind == "care", "Tutorial: slide 4 is the last, Next says Let's go!")
+	for i in range(5):
+		tut._unhandled_input(_action(&"ui_right"))
+	_ok(tut.visible and tut.page == 3 and tut.next_btn.text == "Let's go!" and tut.art.kind == "care", "Tutorial: right flips up to slide 4 (never closes), the arrow becomes Let's go!")
 	tut.next_page()
 	_ok(not tut.visible, "Tutorial: Let's go! closes it")
 

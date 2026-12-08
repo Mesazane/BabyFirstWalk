@@ -11,6 +11,7 @@ signal closed
 const BROWN := UiKit.INK
 const CREAM := UiKit.PAPER
 
+var backdrop: ColorRect
 var title_stamp: Stamp
 var title_label: Label
 var content: VBoxContainer
@@ -25,7 +26,7 @@ func _ready() -> void:
 	if layer == 1:
 		layer = 15
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	var backdrop := ColorRect.new()
+	backdrop = ColorRect.new()
 	backdrop.color = UiKit.BACKDROP
 	backdrop.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(backdrop)
