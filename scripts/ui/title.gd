@@ -203,23 +203,9 @@ func _build_menu() -> void:
 	pill.add_child(hint_bar)
 
 
-## The title as three stacked, tilted word stickers (cream, mint, cream), built from text.
+## The title as three stacked, tilted word stickers (GameLogo, shared with Credits).
 func _build_logo() -> Control:
-	var holder := Control.new()
-	holder.name = "Logo"
-	holder.custom_minimum_size = Vector2(420, 172)
-	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var words: Array = cfg.get("logo_words", ["Baby", "First", "Step"]) as Array
-	var fills: Array[Color] = [UiKit.PAPER, UiKit.MINT, UiKit.PAPER]
-	var tilts: Array[float] = [-4.0, 3.0, -2.0]
-	var offsets: Array[Vector2] = [Vector2(0, 0), Vector2(118, 50), Vector2(34, 104)]
-	for i in mini(words.size(), 3):
-		var st := Stamp.new(str(words[i]), 50, fills[i], tilts[i])
-		st.name = "Word%d" % i
-		holder.add_child(st)
-		st.position = offsets[i]
-		st.size = st.get_combined_minimum_size()
-	return holder
+	return GameLogo.new(cfg.get("logo_words", ["Baby", "First", "Step"]) as Array, 50)
 
 
 func _menu_button(text: String, parent: Control, px: int = 22) -> Button:

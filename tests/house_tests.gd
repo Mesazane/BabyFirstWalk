@@ -38,7 +38,7 @@ func _initialize() -> void:
 
 ## Every _ok() of a full run. A script error inside a test aborts the rest of that block without a
 ## FAIL line, so the harness checks the count too. Update it when tests are added or removed.
-const EXPECTED_TESTS := 242 + 6 + 4 + 26 + 4 + 1 + 1  # + D-034 keybinds / pause settings / ui_kit_tests.gd, D-036 volume, D-038 team, D-039 hints
+const EXPECTED_TESTS := 242 + 6 + 4 + 26 + 4 + 1 + 1 + 2  # + D-034 keybinds / pause settings / ui_kit_tests.gd, D-036 volume, D-038 team, D-039 hints, D-041 credits
 
 
 func _finish() -> void:
@@ -217,8 +217,11 @@ func _process(delta: float) -> bool:
 				var cp: Node = title.credits_panel
 				var want: int = (HouseConfig.section("credits").get("lines", []) as Array).size()
 				_ok(cp.visible and cp.lines.size() == want and want >= 8, "Credits: every credits line from house.json is listed", "%d / %d" % [cp.lines.size(), want])
-				_ok(cp.close_btn.has_focus(), "Credits: Close is focused")
-				_ok(cp.hint_bar.entries.size() == 1 and title.achievements_panel.hint_bar.entries.size() == 1, "Credits / Achievements: one Close button, so only the close hint (D-039)")
+				_ok(cp.get_viewport().gui_get_focus_owner() == null and not cp.footer.visible, "Credits: no buttons, and the menu button behind lost the focus (D-042)")
+				_ok(cp.hint_bar.entries.size() == 2 and title.achievements_panel.hint_bar.entries.size() == 1, "Achievements: only the close hint (D-039); Credits: scroll + close (D-041)")
+				_ok(not cp.title_stamp.visible and cp.photo_frames.size() == 2 and cp.asset_scroll != null, "Credits: logo header, two photo frames and asset scroll box (D-041 / D-043)")
+				var lines_cfg: Array = HouseConfig.section("credits").get("lines", []) as Array
+				_ok(lines_cfg.all(func(e: Variant) -> bool: return str((e as Dictionary).get("role", "")) != "Game"), "Credits: no 'Game' line, the logo + made-with subtitle replace it (D-041)")
 				var team: Array = HouseConfig.section("credits").get("team", []) as Array
 				_ok(cp.team_rows.size() == team.size() and team.size() == 2 and str(cp.team_rows[0].text) == str(team[0]["name"]), "Credits: the Kelompok section lists every member (NRP + name)")
 				cp._unhandled_input(_action(&"ui_cancel"))
@@ -243,7 +246,7 @@ func _process(delta: float) -> bool:
 				_ok(title.credits_panel.visible, "Pad: A on Credits opens it")
 			if _flow_frames == 31:
 				var title: Node = _main._current_screen
-				_ok(title.credits_panel.close_btn.has_focus(), "Pad: the opened panel has the focus")
+				_ok(title.credits_panel.visible and not title.credits_btn.has_focus(), "Pad: the opened Credits card holds the input (focus released, D-042)")
 				_pad_tap(JOY_BUTTON_B)
 				_ok(not title.credits_panel.visible, "Pad: B closes the panel")
 			if _flow_frames == 34:
