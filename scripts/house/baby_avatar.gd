@@ -11,6 +11,7 @@ extends Node3D
 ## of Bean ever sinks into the floor (falls, strides, the stand-up transition included).
 
 const MODEL := preload("res://assets/models/baby/baby_bean.glb")
+const KID_SHIRT_SHADER := preload("res://shaders/kid_shirt.gdshader")
 const MODEL_SCALE := 0.1874
 const POSE_BONES: Array[String] = [
 	"pelvis", "spine_01", "spine_02", "spine_03", "neck_01", "head",
@@ -295,7 +296,7 @@ func show_run(r: RunSim, delta: float, mood: StringName = &"run") -> void:
 	_fall_amount = move_toward(_fall_amount, 1.0 if r.is_fallen() else 0.0, delta * (4.0 if r.is_fallen() else 2.0))
 	var max_lean: float = deg_to_rad(float(run_cfg.get("max_lean_deg", 34.0)))
 	var lean: Vector2 = (r.lean * max_lean).lerp(_fall_lean(r.fall_dir_local, 1.0), _fall_amount)
-	if mood == &"hug":
+	if mood == &"hug" or mood == &"push":
 		lean = Vector2.ZERO
 	var speed_frac: float = clampf(r.speed / maxf(0.1, float(run_cfg.get("max_speed", 2.7))), 0.0, 1.0)
 	var bounce: float = absf(sin(r.stride_phase * TAU)) * 0.03 * speed_frac
@@ -307,6 +308,42 @@ func show_run(r: RunSim, delta: float, mood: StringName = &"run") -> void:
 	body.quaternion = _cur_body_rot
 	_apply(_run_targets(r, r.arm_l, r.arm_r, mood), a)
 	_ground()
+
+
+## Playgroup kids (D-047) re-use Bean's model: `hue` (0..1) recolours the mint shirt (kid_shirt shader).
+func recolor_shirt(hue: float) -> void:
+	for mi in model.find_children("*", "MeshInstance3D", true, false):
+		var m := mi as MeshInstance3D
+		for i in range(m.mesh.get_surface_count()):
+			var sm := m.get_active_material(i) as StandardMaterial3D
+			if sm == null or sm.albedo_texture == null or not str(sm.albedo_texture.resource_path).contains("albedo"):
+				continue
+			var mat := ShaderMaterial.new()
+			mat.shader = KID_SHIRT_SHADER
+			mat.set_shader_parameter("albedo_tex", sm.albedo_texture)
+			mat.set_shader_parameter("shirt_hue", hue)
+			m.set_surface_override_material(i, mat)
+
+
+## Seated (a kid driving the ride-on car, D-047): hips at `seat_y` above the floor, thighs forward,
+## shins down, hands forward on the wheel; the head bobs a little with `bob` (0..1).
+func show_seated(p: Vector2, yaw: float, seat_y: float, delta: float, bob: float = 0.0) -> void:
+	position = Vector3(p.x, _floor_at(p), p.y)
+	rotation = Vector3(0.0, -yaw, 0.0)
+	var a: float = 1.0 - exp(-float(cfg.get("pose_smooth", 16.0)) * delta) if delta > 0.0 else 1.0
+	body.position = Vector3(0.0, seat_y + bob * 0.01, 0.0)
+	body.quaternion = Quaternion.IDENTITY
+	var d: Dictionary = {}
+	_spine(d, 0.06, 0.05)
+	for s in ["l", "r"]:
+		var side: float = 1.0 if s == "l" else -1.0
+		d["thigh_" + s] = _aim("thigh_" + s, "calf_" + s, Vector3(side * 0.12, -0.08, 1.0))
+		d["calf_" + s] = _aim("calf_" + s, "foot_" + s, Vector3(side * 0.05, -1.0, 0.25))
+		d["foot_" + s] = (d["calf_" + s] as Quaternion) * Quaternion(NEG_X, -0.6)
+		d["upperarm_" + s] = _aim("upperarm_" + s, "lowerarm_" + s, Vector3(side * 0.3, -0.35, 1.0))
+		d["lowerarm_" + s] = _aim("lowerarm_" + s, "hand_" + s, Vector3(side * 0.05, 0.05, 1.0))
+		d["hand_" + s] = d["lowerarm_" + s]
+	_apply(d, a)
 
 
 ## Floor collision: lifts the body until the lowest point of the posed mesh rests on the floor.
@@ -358,6 +395,9 @@ func _run_targets(r: RunSim, arm_l: bool, arm_r: bool, mood: StringName) -> Dict
 			&"hug":
 				upper = Vector3(side * 0.3, 0.3, 1.0)
 				lower = Vector3(side * 0.05, 0.35, 1.0)
+			&"push":  # a playgroup kid pushing a big ball (D-047): arms forward and down onto it
+				upper = Vector3(side * 0.28, -0.45, 1.0)
+				lower = Vector3(side * 0.08, -0.3, 1.0)
 			&"call":
 				upper = Vector3(side * 0.55, 1.0, 0.25)
 				lower = Vector3(side * 0.3, 1.0, 0.4)

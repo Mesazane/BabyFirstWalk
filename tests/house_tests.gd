@@ -33,12 +33,13 @@ func _initialize() -> void:
 	_test_layout_data()
 	_test_scoring()
 	_test_nursery()
+	_test_playground()
 	_flow_stage = -1  # the flow test starts on the first frame, once every autoload is ready
 
 
 ## Every _ok() of a full run. A script error inside a test aborts the rest of that block without a
 ## FAIL line, so the harness checks the count too. Update it when tests are added or removed.
-const EXPECTED_TESTS := 242 + 6 + 4 + 26 + 4 + 1 + 1 + 3 + 1  # + D-034 keybinds / pause settings / ui_kit_tests.gd, D-036 volume, D-038 team, D-039 hints, D-041 credits / menu music, D-044 levels
+const EXPECTED_TESTS := 242 + 6 + 4 + 26 + 4 + 1 + 1 + 3 + 1 + 7 + 2  # + D-034 keybinds / pause settings / ui_kit_tests.gd, D-036 volume, D-038 team, D-039 hints, D-041 credits / menu music, D-044 levels
 
 
 func _finish() -> void:
@@ -75,6 +76,7 @@ func _process(delta: float) -> bool:
 		return false
 	if _flow_stage == -1:
 		_test_floor()  # needs nodes inside the tree (global transforms), so it runs on the first frame
+		_test_levels_walkable()
 		root.get_node("GameState").persistence_enabled = false  # rebinds save through GameState
 		load("res://tests/ui_kit_tests.gd").run(self)  # D-034: keybinds, key hints, theme
 		_start_flow_test()
@@ -587,6 +589,94 @@ static func _exact_lowest(n: Node) -> float:
 						y += (mats[bones[vi * per + j]] * verts[vi]).y * w
 				lo = minf(lo, y)
 	return lo
+
+
+## D-044 / D-045: the playgroup level loads over house.json, has its own current floor bake, and its
+## hazards roam (never stuck, never outside their room) and are hit-tested like Mochi.
+func _test_playground() -> void:
+	HouseConfig.set_level("playground")
+	var d: Dictionary = HouseConfig.data()
+	var ids: Array = []
+	for r in d.get("rooms", []):
+		ids.append(str(r["id"]))
+	_ok(ids == ["playroom", "hall", "yard"] and str(d["mom"]["room"]) == "yard" and not (d["hazards"] as Dictionary).has("cat"), "Levels: the playground replaces rooms, Mama and hazards (no Mochi)", str(ids))
+	var bake: FloorBake = FloorBake.get_bake()
+	_ok(bake != null and FloorBake.path().ends_with("floor_bake_playground.res") and bake.layout_hash == FloorBake.layout_hash_of(d),
+		"Floor: the playground bake matches its level file (else run tools/bake_floor.gd)")
+	var start: Vector2 = HouseConfig.vec2(d["start"]["pos"])
+	_ok(HouseConfig.room_at(start) == "playroom", "Levels: Bean starts in the playroom")
+	var coll := FloorCollision.new()
+	var ph := PlayHazards.new()
+	ph.setup(d["hazards"], coll, false)
+	var kinds: Array = []
+	for h in ph.hazards:
+		kinds.append(h.kind)
+	_ok(kinds.count(&"ball") == 4 and kinds.count(&"car") == 1, "Play hazards: four ball kids and one toy car", str(kinds))
+	var inside: bool = true
+	var min_odo: float = INF
+	for i in range(60 * 120):
+		ph.sim_step(1.0 / 120.0)
+		for h in ph.hazards:
+			var rr: Rect2 = PlayHazards.roam_rect(h.cfg)
+			inside = inside and rr.has_point(h.sim.pos)
+	for h in ph.hazards:
+		min_odo = minf(min_odo, h.sim.odometer)
+	_ok(inside and min_odo > 15.0, "Play hazards: a minute of random roaming stays in each room / area and never gets stuck", "min metres %.1f" % min_odo)
+	var car: PlayHazards.Hazard = ph.hazards[ph.hazards.size() - 1]
+	var probe: Vector2 = car.sim.pos + Vector2(-car.sim.heading.y, car.sim.heading.x) * 0.2
+	var hit: Dictionary = ph.nearest([probe])
+	_ok(hit["hazard"] == car and float(hit["dist"]) < 0.0, "Play hazards: a point beside the car is inside it (hit)")
+	ph.free()
+	HouseConfig.set_level(HouseConfig.DEFAULT_LEVEL)
+	_ok(HouseConfig.room("baby_room").size() > 0 and str(HouseConfig.data()["mom"]["room"]) == "living", "Levels: switching back restores the house")
+
+
+## D-049: in every level Bean's body fits along some path from the start to Mama, with every collider
+## the game builds (walls, props, the floor bake's raised geometry, Mama). A prop across a door (the
+## playground fence once was) fails this. Breadth-first search on a 10 cm grid.
+func _test_levels_walkable() -> void:
+	for l in HouseConfig.levels():
+		var id: String = str((l as Dictionary).get("id", ""))
+		HouseConfig.set_level(id)
+		var d: Dictionary = HouseConfig.data()
+		var b := HouseBuilder.new()
+		root.add_child(b)
+		var coll: FloorCollision = b.build(d)
+		var mc: Dictionary = d["mom"]
+		var mom_p: Vector2 = HouseConfig.room_point(HouseConfig.room(str(mc["room"])), mc["pos"])
+		var start: Vector2 = HouseConfig.vec2(d["start"]["pos"])
+		var r: float = maxf(float(d["crawl"].get("body_radius", 0.13)), float(d["run"].get("body_radius", 0.17)))
+		var reach: float = float(d["goal"].get("radius_m", 0.75))
+		var found: bool = _walk_search(coll, start, mom_p, r, reach)
+		_ok(found, "Levels: %s - Bean can get from the start to Mama (no prop blocks a door or a lane)" % id)
+		b.free()
+	HouseConfig.set_level(HouseConfig.DEFAULT_LEVEL)
+
+
+func _walk_search(coll: FloorCollision, start: Vector2, goal: Vector2, r: float, reach: float) -> bool:
+	var cell: float = 0.1
+	var bounds := Rect2()
+	for rm in HouseConfig.data().get("rooms", []):
+		var rr: Rect2 = HouseConfig.room_rect(rm as Dictionary)
+		bounds = rr if bounds.size == Vector2.ZERO else bounds.merge(rr)
+	var w: int = int(ceil(bounds.size.x / cell))
+	var h: int = int(ceil(bounds.size.y / cell))
+	var seen := PackedByteArray()
+	seen.resize(w * h)
+	var queue: Array[Vector2i] = [Vector2i(int((start.x - bounds.position.x) / cell), int((start.y - bounds.position.y) / cell))]
+	while not queue.is_empty():
+		var c: Vector2i = queue.pop_back()
+		if c.x < 0 or c.y < 0 or c.x >= w or c.y >= h or seen[c.y * w + c.x] == 1:
+			continue
+		seen[c.y * w + c.x] = 1
+		var p: Vector2 = bounds.position + (Vector2(c) + Vector2(0.5, 0.5)) * cell
+		if p.distance_to(goal) < reach:
+			return true
+		if coll.blocked(p, r) and p.distance_to(start) > cell * 2.0:
+			continue
+		for n in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			queue.append(c + n)
+	return false
 
 
 func _test_floor() -> void:
