@@ -8,6 +8,7 @@ import math
 import os
 import random
 import struct
+import sys
 import wave
 
 SAMPLE_RATE = 22050
@@ -134,6 +135,114 @@ def synth_music_layers() -> None:
     write_wav("music_layer_bedroom.wav", bed)
     write_wav("music_layer_hallway.wav", hall)
     write_wav("music_layer_kitchen.wav", kitch)
+
+
+def synth_bell(samples: list[float], start_sec: float, freq: float, dur: float, amp: float) -> None:
+    """Music-box bell: near-harmonic partials, the upper ones die fast. Wraps around (seamless loops)."""
+    start_idx = int(start_sec * SAMPLE_RATE)
+    n = int(dur * SAMPLE_RATE)
+    total = len(samples)
+    partials = ((1.0, 1.0, 2.2), (2.0, 0.32, 4.0), (3.01, 0.10, 7.0), (4.2, 0.05, 11.0))
+    for i in range(n):
+        t = i / SAMPLE_RATE
+        att = min(1.0, t / 0.004)
+        val = 0.0
+        for mult, a, dec in partials:
+            val += a * math.exp(-t * dec) * math.sin(2.0 * math.pi * freq * mult * t)
+        samples[(start_idx + i) % total] += amp * att * val
+
+
+def synth_pad(samples: list[float], start_sec: float, freqs: tuple, dur: float, amp: float) -> None:
+    """Soft chorused pad: two slightly detuned sines per note, slow swell in and out."""
+    start_idx = int(start_sec * SAMPLE_RATE)
+    n = int(dur * SAMPLE_RATE)
+    total = len(samples)
+    for i in range(n):
+        t = i / SAMPLE_RATE
+        env = min(1.0, t / 0.6) * min(1.0, (dur - t) / 0.6)
+        val = 0.0
+        for f in freqs:
+            val += math.sin(2.0 * math.pi * f * 0.9985 * t) + math.sin(2.0 * math.pi * f * 1.0015 * t + 1.3)
+        samples[(start_idx + i) % total] += amp * env * val
+
+
+def loop_reverb(dry: list[float], wet: float) -> list[float]:
+    """Schroeder reverb run over the loop twice, so the tail wraps into the start (seamless)."""
+    n = len(dry)
+    combs = [(int(d * SAMPLE_RATE / 44100.0), 0.80) for d in (1116, 1277, 1422, 1617)]
+    out = [0.0] * n
+    for delay, fb in combs:
+        buf = [0.0] * delay
+        k = 0
+        for rep in range(2):
+            for i in range(n):
+                y = buf[k]
+                buf[k] = dry[i] + y * fb
+                k = (k + 1) % delay
+                if rep == 1:
+                    out[i] += y * 0.25
+    for delay in (int(556 * SAMPLE_RATE / 44100.0), int(225 * SAMPLE_RATE / 44100.0)):
+        buf = [0.0] * delay
+        k = 0
+        res = [0.0] * n
+        for rep in range(2):
+            for i in range(n):
+                b = buf[k]
+                y = -out[i] * 0.5 + b
+                buf[k] = out[i] + b * 0.5
+                k = (k + 1) % delay
+                if rep == 1:
+                    res[i] = y
+        out = res
+    return [d + wet * r for d, r in zip(dry, out)]
+
+
+def synth_menu_music() -> None:
+    """Main-menu lullaby (D-041): F major waltz, 90 BPM 3/4, 16 bars = 32 s seamless loop.
+    Music-box melody over a harp arpeggio, a soft pad and a round bass, with a little room."""
+    beat = 60.0 / 90.0
+    bar = 3.0 * beat
+    n = int(SAMPLE_RATE * bar * 16)
+    mix = [0.0] * n
+    # (bass root, pad / arpeggio chord tones) per bar
+    F, C, Dm, Bb, Gm, C7 = (41, (65, 69, 72)), (48, (64, 67, 72)), (50, (62, 65, 69)), (46, (62, 65, 70)), (43, (62, 67, 70)), (48, (64, 67, 70))
+    chords = [F, C, Dm, Bb, F, Gm, C, C7, Dm, Bb, F, C, Bb, C, F, C7]
+    # melody per bar: (beat offset, midi, length in beats)
+    melody = [
+        [(0, 72, 2), (2, 69, 1)],
+        [(0, 67, 1), (1, 69, 1), (2, 70, 1)],
+        [(0, 69, 2), (2, 65, 1)],
+        [(0, 74, 2), (2, 72, 1)],
+        [(0, 72, 1), (1, 69, 1), (2, 72, 1)],
+        [(0, 74, 1.5), (1.5, 72, 0.5), (2, 70, 1)],
+        [(0, 69, 1), (1, 67, 1), (2, 64, 1)],
+        [(0, 67, 3)],
+        [(0, 77, 2), (2, 74, 1)],
+        [(0, 74, 1), (1, 72, 1), (2, 70, 1)],
+        [(0, 69, 2), (2, 72, 1)],
+        [(0, 76, 2), (2, 74, 1)],
+        [(0, 74, 1), (1, 72, 1), (2, 70, 1)],
+        [(0, 69, 1), (1, 70, 1), (2, 67, 1)],
+        [(0, 65, 3)],
+        [(1, 69, 1), (2, 67, 1)],
+    ]
+    arp = (0, 1, 2, 1, 2, 1)
+    for b, (root, tones) in enumerate(chords):
+        t0 = b * bar
+        synth_pad(mix, t0, tuple(note_freq(m) for m in tones), bar + 0.4, 0.012)
+        synth_pluck(mix, t0, note_freq(root), 1.6, 0.20)
+        synth_pluck(mix, t0 + 2 * beat, note_freq(root + 7), 0.9, 0.08)
+        for step, idx in enumerate(arp):
+            midi = tones[idx] - 12 + (12 if step == 4 else 0)
+            synth_pluck(mix, t0 + step * beat * 0.5, note_freq(midi), 0.7, 0.055 if step % 2 else 0.07)
+        for off, midi, length in melody[b]:
+            synth_bell(mix, t0 + off * beat, note_freq(midi), max(1.2, length * beat + 0.6), 0.17)
+        if b >= 8:  # second half: a soft echo an octave up for a little lift
+            for off, midi, length in melody[b]:
+                synth_bell(mix, t0 + (off + 0.5) * beat, note_freq(midi + 12), 0.8, 0.035)
+    mix = loop_reverb(mix, 0.35)
+    peak = max(abs(s) for s in mix) or 1.0
+    write_wav("music_menu.wav", [s * 0.8 / peak for s in mix])
 
 
 def gen_noise_burst(dur: float, f_low: float, f_high: float, decay: float, amp: float, seed: int) -> list[float]:
@@ -322,7 +431,11 @@ def synth_parent_calls() -> None:
 
 
 def main() -> None:
+    if "--menu-only" in sys.argv:  # just the main-menu lullaby; the other files stay byte-identical anyway
+        synth_menu_music()
+        return
     synth_music_layers()
+    synth_menu_music()
     synth_sfx()
     synth_cat()
     synth_parent_calls()

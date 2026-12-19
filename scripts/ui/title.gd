@@ -46,6 +46,7 @@ func _ready() -> void:
 	_build_menu()
 	_build_panels()
 	refresh()
+	AudioDirector.play_menu_music()  # D-041: the lullaby (web audio starts on the first click / key)
 	UiFocus.grab_later(play_btn)  # Enter / A starts without a mouse (D-029)
 
 
@@ -250,8 +251,7 @@ func any_panel_open() -> bool:
 
 
 func _on_play() -> void:
-	AudioDirector.start_music()
-	AudioDirector.play(&"milk")
+	AudioDirector.play(&"milk")  # also wakes web audio on the click; run_started swaps the lullaby for the game music
 	if not GameState.tutorial_seen:
 		_start_after_tutorial = true  # first run ever: How to Play first, then straight into the game
 		tutorial.open()

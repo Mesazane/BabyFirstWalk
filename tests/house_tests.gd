@@ -38,7 +38,7 @@ func _initialize() -> void:
 
 ## Every _ok() of a full run. A script error inside a test aborts the rest of that block without a
 ## FAIL line, so the harness checks the count too. Update it when tests are added or removed.
-const EXPECTED_TESTS := 242 + 6 + 4 + 26 + 4 + 1 + 1 + 2  # + D-034 keybinds / pause settings / ui_kit_tests.gd, D-036 volume, D-038 team, D-039 hints, D-041 credits
+const EXPECTED_TESTS := 242 + 6 + 4 + 26 + 4 + 1 + 1 + 3  # + D-034 keybinds / pause settings / ui_kit_tests.gd, D-036 volume, D-038 team, D-039 hints, D-041 credits / menu music
 
 
 func _finish() -> void:
@@ -218,6 +218,7 @@ func _process(delta: float) -> bool:
 				var want: int = (HouseConfig.section("credits").get("lines", []) as Array).size()
 				_ok(cp.visible and cp.lines.size() == want and want >= 8, "Credits: every credits line from house.json is listed", "%d / %d" % [cp.lines.size(), want])
 				_ok(cp.get_viewport().gui_get_focus_owner() == null and not cp.footer.visible, "Credits: no buttons, and the menu button behind lost the focus (D-042)")
+				_ok(root.get_node("AudioDirector").menu_music_playing(), "Music: the main menu plays its lullaby (D-041)")
 				_ok(cp.hint_bar.entries.size() == 2 and title.achievements_panel.hint_bar.entries.size() == 1, "Achievements: only the close hint (D-039); Credits: scroll + close (D-041)")
 				_ok(not cp.title_stamp.visible and cp.photo_frames.size() == 2 and cp.asset_scroll != null, "Credits: logo header, two photo frames and asset scroll box (D-041 / D-043)")
 				var lines_cfg: Array = HouseConfig.section("credits").get("lines", []) as Array
