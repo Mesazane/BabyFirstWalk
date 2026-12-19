@@ -17,7 +17,8 @@ var treasures: int = 0
 var cat_bumps: int = 0
 ## Milk bottles drunk this run (D-030).
 var milk: int = 0
-var best_time_sec: float = 0.0
+var best_time_sec: float = 0.0  ## the house's best (save key "best_time_sec")
+var level_best: Dictionary = {}  ## other levels (D-044): id -> best seconds
 
 ## False while tests run, so they never overwrite the player's save (SAVE_PATH).
 var persistence_enabled: bool = true
@@ -83,11 +84,24 @@ func toggle_pause() -> void:
 ## Ends the run at Mama's arms. Returns the star count.
 func complete_goal() -> int:
 	run_active = false
-	if elapsed_time_sec >= min_valid_time() and (best_time_sec <= 0.0 or elapsed_time_sec < best_time_sec):
-		best_time_sec = elapsed_time_sec
+	var best: float = best_for(HouseConfig.level_id)
+	if elapsed_time_sec >= min_valid_time() and (best <= 0.0 or elapsed_time_sec < best):
+		_set_best(HouseConfig.level_id, elapsed_time_sec)
 		_save_settings()
 	EventBus.goal_reached.emit()
 	return current_stars()
+
+
+## Best time of level `id` (0 = none yet).
+func best_for(id: String) -> float:
+	return best_time_sec if id == HouseConfig.DEFAULT_LEVEL else float(level_best.get(id, 0.0))
+
+
+func _set_best(id: String, t: float) -> void:
+	if id == HouseConfig.DEFAULT_LEVEL:
+		best_time_sec = t
+	else:
+		level_best[id] = t
 
 
 func current_stars() -> int:
@@ -135,6 +149,8 @@ func _save_settings() -> void:
 		return
 	var cfg := ConfigFile.new()
 	cfg.set_value("stats", "best_time_sec", best_time_sec)
+	for id in level_best.keys():
+		cfg.set_value("stats", "best_time_%s" % str(id), float(level_best[id]))
 	cfg.set_value("settings", "master_volume", master_volume)
 	cfg.set_value("settings", "tutorial_seen", tutorial_seen)
 	for id in achievements.keys():
@@ -153,6 +169,10 @@ func _load_save() -> void:
 	if cfg.load(save_path) != OK:
 		return
 	best_time_sec = float(cfg.get_value("stats", "best_time_sec", 0.0))
+	level_best.clear()
+	for key in (cfg.get_section_keys("stats") if cfg.has_section("stats") else PackedStringArray()):
+		if str(key).begins_with("best_time_") and key != "best_time_sec":
+			level_best[str(key).trim_prefix("best_time_")] = float(cfg.get_value("stats", key, 0.0))
 	master_volume = float(cfg.get_value("settings", "master_volume", 1.0))
 	tutorial_seen = bool(cfg.get_value("settings", "tutorial_seen", false))
 	achievements.clear()
@@ -176,6 +196,7 @@ func mark_tutorial_seen() -> void:
 ## the volume setting and the keybinds (D-034) stay.
 func reset_save() -> void:
 	best_time_sec = 0.0
+	level_best.clear()
 	achievements.clear()
 	tutorial_seen = false
 	_save_settings()

@@ -5,7 +5,7 @@ extends Resource
 ## hulls of Bean and Mama. HouseBuilder checks `layout_hash` against data/house.json and falls back to
 ## building everything at runtime (slow, with a warning) when the bake is stale.
 
-const PATH := "res://data/floor_bake.res"
+const PATH := "res://data/floor_bake.res"  ## the house; another level names its own "floor_bake" (D-044)
 
 @export var layout_hash: int = 0
 @export var origin: Vector2 = Vector2.ZERO
@@ -18,13 +18,19 @@ const PATH := "res://data/floor_bake.res"
 ## model path -> {"verts": int, "bones": PackedStringArray, "points": Array[PackedVector3Array]}
 @export var contacts: Dictionary = {}
 
-static var _loaded: FloorBake = null
+static var _loaded: Dictionary = {}  ## path -> FloorBake
+
+
+## The bake file of the current level.
+static func path() -> String:
+	return str(HouseConfig.data().get("floor_bake", PATH))
 
 
 static func get_bake() -> FloorBake:
-	if _loaded == null and ResourceLoader.exists(PATH):
-		_loaded = load(PATH) as FloorBake
-	return _loaded
+	var p: String = path()
+	if not _loaded.has(p) and ResourceLoader.exists(p):
+		_loaded[p] = load(p) as FloorBake
+	return _loaded.get(p, null) as FloorBake
 
 
 ## Hash of every house.json section that changes the floor (rooms, props, doors, walls, floor settings).

@@ -38,7 +38,7 @@ func _initialize() -> void:
 
 ## Every _ok() of a full run. A script error inside a test aborts the rest of that block without a
 ## FAIL line, so the harness checks the count too. Update it when tests are added or removed.
-const EXPECTED_TESTS := 242 + 6 + 4 + 26 + 4 + 1 + 1 + 3  # + D-034 keybinds / pause settings / ui_kit_tests.gd, D-036 volume, D-038 team, D-039 hints, D-041 credits / menu music
+const EXPECTED_TESTS := 242 + 6 + 4 + 26 + 4 + 1 + 1 + 3 + 1  # + D-034 keybinds / pause settings / ui_kit_tests.gd, D-036 volume, D-038 team, D-039 hints, D-041 credits / menu music, D-044 levels
 
 
 func _finish() -> void:
@@ -275,6 +275,8 @@ func _process(delta: float) -> bool:
 				_restarts = 0
 				root.get_node("EventBus").restart_requested.connect(func() -> void: _restarts += 1)
 				title.play_btn.pressed.emit()
+				_ok(title.level_panel.visible and title.level_panel.level_buttons[0].name == "Level_house", "Levels: Play opens the level picker, the house first (D-044)")
+				title.level_panel.choose("house")
 			if _flow_frames == 43:
 				var title: Node = _main._current_screen
 				var still_title: bool = _main._world == null and title != null and str(title.get_script().resource_path).ends_with("title.gd")
