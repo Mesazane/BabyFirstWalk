@@ -1100,16 +1100,12 @@ func _flow_input_checks(level: Node) -> void:
 	_ok(level.gizmo._labels[2].text == "LT", "Prompts: balance gizmo labels switch to gamepad names", level.gizmo._labels[2].text)
 	dev.set_gamepad_active(false)
 	_ok(level.gizmo._labels[2].text == "A", "Prompts: balance gizmo labels switch back to keys")
-	var pads: int = dev.pad_count
-	dev.pad_count = 0
-	level.hud.refresh_device()
-	_ok(not level.hud._pad_badge.visible, "HUD: no controller badge without a controller")
-	dev.pad_count = 1
-	dev.set_gamepad_active(true)
-	_ok(level.hud._pad_badge.visible and level.hud._pad_badge.active, "HUD: controller badge shows (lit) when a controller is connected and used")
-	dev.set_gamepad_active(false)
-	dev.pad_count = pads
-	level.hud.refresh_device()
+	var card: Control = level.hud.find_child("ControlCard", true, false)
+	var vp: Vector2 = Vector2(level.get_viewport().get_visible_rect().size)
+	var r: Rect2 = card.get_global_rect()
+	_ok(r.end.x > vp.x - 40.0 and r.end.y > vp.y - 40.0 and r.size.x < vp.x * 0.5, "HUD: the control card sits in the bottom-right corner (D-054)", str(r))
+	var rule: Rect2 = (level.hud.find_child("RulePanel", true, false) as Control).get_global_rect()
+	_ok(level.hud.find_children("*", "GamepadBadge", true, false).is_empty() and rule.position.x < 40.0 and rule.position.y < 140.0, "HUD: no controller badge; the rule text sits top-left under the energy bar (D-054 / D-055)", str(rule))
 	# Aim: a held stick aims that way, releasing it puts the aim straight ahead of Bean.
 	var to_floor: Callable = level.camera.screen_dir_to_floor
 	level.input.feed({"sticks": [Vector2.ZERO, Vector2(0.0, -1.0)], "triggers": {}, "keys": Vector2.ZERO})

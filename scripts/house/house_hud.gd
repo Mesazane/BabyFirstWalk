@@ -1,10 +1,10 @@
 class_name HouseHud
 extends CanvasLayer
 ## House-mode HUD (D-025, look D-034): energy bar, golden items, room sticker, captions and a control
-## card for the current phase: a row of key-hint badges (HintBar) over one line of rules. ASCII text
-## only (the web build has no glyph fallback font). Badges follow the last used device and the
-## keybinds (InputDevice / KeyBindings, D-029 / D-034); a small drawn gamepad badge shows while a
-## controller is connected (lit when it is the active device).
+## card for the current phase in the bottom-right corner (D-054): the key-hint badges in two columns;
+## the phase's rule text sits in its own small panel top-left, under the energy bar (D-055). ASCII text only (the web build has no glyph fallback font). Badges
+## follow the last used device and the keybinds (InputDevice / KeyBindings, D-029 / D-034). The
+## controller badge was removed (D-054).
 
 const BROWN := UiKit.INK
 const CREAM := UiKit.PAPER
@@ -14,6 +14,8 @@ const CRAWL_RULE := "CRAWL  -  hold to lift a limb, let go to put it down. It re
 const RUN_HINTS: Array = [[["limb_lk", "limb_rk"], "stride (in turn)"], [["limb_lh", "limb_rh"], "arm out / lean"], ["aim", "steer"], ["call_mom", "call Mama"]]
 const RUN_RULE := "RUN  -  hold both arms to steady yourself (slower). Keep the dot inside the ring!"
 const STAND_HELP := "Bean is pulling up to stand..."
+const HELP_COLUMNS := 2
+const RULE_TOP := 96.0  ## the rule panel's top, just under the energy panel (D-055)
 
 var _energy_bar: ProgressBar
 var _energy_label: Label
@@ -21,11 +23,12 @@ var _items: Dictionary = {}
 var _room_stamp: Stamp
 var _caption: Label
 var _help: Label
-var _hint_bar: HintBar
+var _hint_grid: GridContainer  ## one single-entry HintBar per key hint, two columns (D-054)
+var _hint_entries: Array = []
+var _help_card: PanelContainer
 var _room_tw: Tween = null
 var _cap_tw: Tween = null
 var _phase: StringName = &"crawl"
-var _pad_badge: GamepadBadge
 var pause_btn: Button
 
 
@@ -91,22 +94,24 @@ func _ready() -> void:
 	_caption.modulate.a = 0.0
 	root.add_child(_caption)
 
-	var help_panel := _panel(root)
-	_anchor(help_panel, 0.5, 1.0, -460, -16, 460, -16)
-	help_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	var hv := VBoxContainer.new()
-	hv.add_theme_constant_override("separation", 6)
-	help_panel.add_child(hv)
-	_hint_bar = HintBar.new([], 16, 26.0)
-	hv.add_child(_hint_bar)
-	_help = UiKit.label("", 15, UiKit.MUTED.darkened(0.2))
-	_help.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	hv.add_child(_help)
+	_help_card = _panel(root)
+	_help_card.name = "ControlCard"
+	_anchor(_help_card, 1.0, 1.0, -18, -16, -18, -16)  # sized to its hints in _fit_help_card (D-056)
+	_help_card.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_help_card.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_hint_grid = GridContainer.new()
+	_hint_grid.columns = HELP_COLUMNS
+	_hint_grid.add_theme_constant_override("h_separation", 14)
+	_hint_grid.add_theme_constant_override("v_separation", 4)
+	_help_card.add_child(_hint_grid)
 
-	_pad_badge = GamepadBadge.new()
-	_anchor(_pad_badge, 0.0, 0.0, 18, 98, 18 + GamepadBadge.SIZE.x, 98 + GamepadBadge.SIZE.y)
-	root.add_child(_pad_badge)
+	var rule_panel := _panel(root)
+	rule_panel.name = "RulePanel"
+	_anchor(rule_panel, 0.0, 0.0, 18, RULE_TOP, 290, RULE_TOP)
+	_help = UiKit.label("", 14, UiKit.MUTED.darkened(0.2))
+	_help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_help.custom_minimum_size.x = 240.0
+	rule_panel.add_child(_help)
 
 	set_phase(_phase)
 	refresh_device()
@@ -114,17 +119,17 @@ func _ready() -> void:
 	InputDevice.pads_changed.connect(func(_n: int) -> void: refresh_device())
 
 
-## Re-reads the active device: help text button names and the controller badge.
+## Re-reads the active device: the help text's button names.
 func refresh_device() -> void:
 	set_phase(_phase)
-	_pad_badge.visible = InputDevice.pad_count > 0
-	_pad_badge.active = InputDevice.gamepad_active
-	_pad_badge.queue_redraw()
 
 
 ## The control card as plain text: "[Q] left hand   [E] right hand ...", then the rule line.
 func help_text() -> String:
-	var hints: String = _hint_bar.plain_text() if _hint_bar.visible else ""
+	var parts: Array[String] = []
+	for b in _hint_grid.get_children():
+		parts.append((b as HintBar).plain_text())
+	var hints: String = "   ".join(parts)
 	return _help.text if hints == "" else hints + "\n" + _help.text
 
 
@@ -177,10 +182,28 @@ func set_phase(phase: StringName) -> void:
 
 
 func _set_help(hints: Array, rule: String) -> void:
-	if hints != _hint_bar.entries:
-		_hint_bar.set_entries(hints)
-	_hint_bar.visible = not hints.is_empty()
+	if hints != _hint_entries or _hint_grid.get_child_count() != hints.size():
+		_hint_entries = hints
+		for c in _hint_grid.get_children():
+			_hint_grid.remove_child(c)
+			c.queue_free()
+		for e in hints:
+			var bar := HintBar.new([e], 15, 24.0)
+			bar.alignment = BoxContainer.ALIGNMENT_BEGIN
+			_hint_grid.add_child(bar)
+	_help_card.visible = not hints.is_empty()
 	_help.text = rule
+	_fit_help_card.call_deferred()  # once the new badges have their size
+
+
+## Sizes the control card to its hints and pins its bottom-right corner (D-056): crawl has five hints,
+## the run four, so the card shrinks and grows instead of keeping one fixed width.
+func _fit_help_card() -> void:
+	var m: Vector2 = _help_card.get_combined_minimum_size()
+	_help_card.offset_left = -18.0 - m.x
+	_help_card.offset_top = -16.0 - m.y
+	_help_card.offset_right = -18.0
+	_help_card.offset_bottom = -16.0
 
 
 func set_item(key: String, label: String, effect: String) -> void:
