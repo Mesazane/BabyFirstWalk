@@ -17,4 +17,6 @@ signal treasure_found(key: String, found: int, total: int)
 signal exhausted()
 ## An achievement was unlocked for the first time (D-031). Ids: data/house.json "achievements".
 signal achievement_unlocked(id: String)
+## A playgroup hazard knocked Bean over (D-045 / D-050): kind "ball" or "car"; count = such bumps this run.
+signal play_bumped(kind: StringName, count: int)
 @warning_ignore_restore("unused_signal")

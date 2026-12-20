@@ -620,6 +620,8 @@ func _check_play(dt: float) -> void:
 		crawl.knock_over(away)
 	play_immune_t = float(h.cfg.get("immune_sec", 2.5))
 	play.bumped(h, from)
+	GameState.play_bumps += 1
+	EventBus.play_bumped.emit(h.kind, GameState.play_bumps)
 	_spend(float(h.cfg.get("stamina_cost", 10.0)))
 	AudioDirector.play(&"bonk", 1.25 if h.kind == &"ball" else 0.85, -2.0)
 	var what: String = "%s's ball" % h.name if h.kind == &"ball" else "%s's toy car" % h.name

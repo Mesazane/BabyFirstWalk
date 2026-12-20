@@ -39,10 +39,11 @@ func _initialize() -> void:
 
 ## Every _ok() of a full run. A script error inside a test aborts the rest of that block without a
 ## FAIL line, so the harness checks the count too. Update it when tests are added or removed.
-const EXPECTED_TESTS := 242 + 6 + 4 + 26 + 4 + 1 + 1 + 3 + 1 + 7 + 2  # + D-034 keybinds / pause settings / ui_kit_tests.gd, D-036 volume, D-038 team, D-039 hints, D-041 credits / menu music, D-044 levels
+const EXPECTED_TESTS := 242 + 6 + 4 + 26 + 4 + 1 + 1 + 3 + 1 + 7 + 2 + 9  # + D-034 keybinds / pause settings / ui_kit_tests.gd, D-036 volume, D-038 team, D-039 hints, D-041 credits / menu music, D-044 levels, D-050 achievements
 
 
 func _finish() -> void:
+	_test_achievements_d050()
 	var ran: int = _passed + _failures.size()
 	_ok(ran == EXPECTED_TESTS, "Harness: every test ran (a script error skips tests silently)", "ran %d, expected %d" % [ran, EXPECTED_TESTS])
 	print("\n=== HOUSE SUMMARY: %d passed, %d failed ===" % [_passed, _failures.size()])
@@ -179,10 +180,11 @@ func _process(delta: float) -> bool:
 				_ok(is_title, "UI: B / ui_cancel on the results goes back to the title")
 				_ok(is_title and title.play_btn.has_focus(), "UI: the title focuses Play (Enter / A starts)")
 				var once: bool = true
-				for id in ["coming_mommy", "oh_shiny", "bed_time", "mama", "aw"]:
+				# The goal run starts from reset counters (no falls), so Zero Wobbles! comes too (D-052).
+				for id in ["coming_mommy", "oh_shiny", "bed_time", "mama", "aw", "steady_feet"]:
 					if int(_ach_emits.get(id, 0)) != 1:
 						once = false
-				_ok(once and _ach_emits.size() == 5, "Achievement: each of the 5 fires achievement_unlocked exactly once", str(_ach_emits))
+				_ok(once and _ach_emits.size() == 6, "Achievement: each of the 6 earned in the house flow fires achievement_unlocked exactly once", str(_ach_emits))
 				if not is_title:
 					_flow_stage = 0
 					_finish()
@@ -194,8 +196,8 @@ func _process(delta: float) -> bool:
 				var lit: int = 0
 				for r in panel.rows:
 					lit += 1 if bool(r.get_meta("unlocked")) else 0
-				_ok(panel.visible and panel.rows.size() == 5 and lit == 5, "Gallery: the title's Achievements button opens all 5, unlocked ones lit", "rows=%d lit=%d" % [panel.rows.size(), lit])
-				_ok(panel.header_text().contains("5 / 5"), "Gallery: header counts unlocked / total", panel.header_text())
+				_ok(panel.visible and panel.rows.size() == 10 and lit == 6, "Gallery: the title's Achievements button opens all 10, unlocked ones lit", "rows=%d lit=%d" % [panel.rows.size(), lit])
+				_ok(panel.header_text().contains("6 / 10"), "Gallery: header counts unlocked / total", panel.header_text())
 				_ok(panel.close_btn.has_focus(), "Gallery: Close is focused (gamepad ready)")
 				var cancel := InputEventAction.new()
 				cancel.action = &"ui_cancel"
@@ -1515,7 +1517,7 @@ func _flow_phase2_checks(level: Node) -> void:
 
 # --- D-031: achievements, toast, gallery -------------------------------------------------------------
 
-const ACH_IDS: Array[String] = ["coming_mommy", "oh_shiny", "bed_time", "mama", "aw"]
+const ACH_IDS: Array[String] = ["coming_mommy", "aw", "pickup", "beep_beep", "mama", "bed_time", "oh_shiny", "steady_feet", "superstar", "genius"]
 
 
 func _test_achievement_data_and_icons() -> void:
@@ -1532,11 +1534,11 @@ func _test_achievement_data_and_icons() -> void:
 					ascii = false
 		if not AchievementIcon.FILLS.has(str(a.get("icon", ""))):
 			kinds_ok = false
-	_ok(ids == ACH_IDS, "Achievement: the 5 achievements are defined in order", str(ids))
+	_ok(ids == ACH_IDS, "Achievement: the 10 achievements are defined in the human's order (D-052)", str(ids))
 	var titles: Array[String] = []
 	for a in defs:
 		titles.append(str(a["title"]))
-	_ok(titles == ["I'm Coming Mommy!", "Oh Shiny!", "Who Wants A Bed Time?", "Ma..ma!", "Aw!"], "Achievement: titles match the plan", str(titles))
+	_ok(titles == ["I'm Coming Mommy!", "Aw!", "Did you have fun today?", "Baby driver on the loose!", "Ma..ma!", "Who Wants A Bed Time?", "Oh Shiny!", "Zero Wobbles!", "Superstar Baby!", "Baby Genius!"], "Achievement: titles match the plan", str(titles))
 	_ok(ascii, "Achievement: titles and descriptions are ASCII (no missing glyphs on the web)")
 	_ok(kinds_ok, "Achievement: every badge is a drawn icon kind")
 	var cres: PackedVector2Array = AchievementIcon._crescent(Vector2.ZERO, 20.0, Vector2(9.0, -4.0), 17.0)
@@ -1546,6 +1548,45 @@ func _test_achievement_data_and_icons() -> void:
 		if p.distance_to(Vector2(9.0, -4.0)) < 17.0 - 0.01:
 			inside_inner = true
 	_ok(not inside_inner, "Icons: the crescent never covers the bitten-out disc")
+
+
+## D-052: the playgroup badges, Oh Shiny! for any level, Superstar Baby! for 3 stars everywhere and
+## Baby Genius! once every other badge is unlocked.
+func _test_achievements_d050() -> void:
+	var gs: Node = root.get_node("GameState")
+	var bus: Node = root.get_node("EventBus")
+	var saved: Dictionary = gs.achievements.duplicate()
+	var stars_saved: Dictionary = gs.level_stars.duplicate()
+	gs.achievements.clear()
+	HouseConfig.set_level("playground")
+	var gi: Dictionary = HouseConfig.section("golden_items")
+	var keys: Array = (load("res://scripts/house/house_level.gd") as GDScript).golden_keys(gi)  # untyped: the class needs autoloads
+	_ok(keys == ["pacifier", "shoes", "bucket"], "Treasures: the playgroup has three golden items", str(keys))
+	bus.treasure_found.emit("shoes", 2, 3)
+	_ok(not gs.is_unlocked("oh_shiny"), "Achievement: two of the playgroup's three treasures are not enough for Oh Shiny!")
+	bus.treasure_found.emit("bucket", 3, 3)
+	_ok(gs.is_unlocked("oh_shiny"), "Achievement: every playgroup treasure also unlocks Oh Shiny!")
+	bus.play_bumped.emit(&"ball", 1)
+	_ok(not gs.is_unlocked("beep_beep"), "Achievement: a ball bump is not Baby driver on the loose!")
+	bus.play_bumped.emit(&"car", 2)
+	_ok(gs.is_unlocked("beep_beep"), "Achievement: the toy car's bump unlocks Baby driver on the loose!")
+	gs.falls = 2
+	gs.level_stars = {"house": 3, "playground": 2}
+	gs._on_goal_reached()
+	_ok(gs.is_unlocked("pickup") and gs.is_unlocked("mama") and not gs.is_unlocked("steady_feet") and not gs.is_unlocked("superstar"), "Achievement: finishing the playgroup unlocks Did you have fun today? (2 falls / 2 stars earn nothing else)")
+	gs.level_stars["playground"] = 3
+	gs._on_goal_reached()
+	_ok(gs.is_unlocked("superstar") and not gs.is_unlocked("genius"), "Achievement: 3 stars in every level unlocks Superstar Baby!")
+	for id in ["coming_mommy", "aw", "bed_time"]:
+		gs.unlock(id)
+	_ok(not gs.is_unlocked("genius"), "Achievement: Baby Genius! waits while one badge (Zero Wobbles!) is missing")
+	gs.falls = 0
+	gs._on_goal_reached()
+	_ok(gs.is_unlocked("steady_feet") and gs.is_unlocked("genius"), "Achievement: the last other badge unlocks Baby Genius!")
+	HouseConfig.set_level(HouseConfig.DEFAULT_LEVEL)
+	gs.achievements = saved
+	gs.level_stars = stars_saved
+	gs.play_bumps = 0
 
 
 func _flow_achievement_checks_early(level: Node) -> void:

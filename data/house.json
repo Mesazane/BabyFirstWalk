@@ -592,11 +592,16 @@
     }
   },
   "achievements": [
-    {"id": "coming_mommy", "title": "I'm Coming Mommy!", "desc": "Crawl out of your room into the hallway.", "icon": "door", "room": "corridor"},
-    {"id": "oh_shiny", "title": "Oh Shiny!", "desc": "Find every golden treasure in one run.", "icon": "sparkle"},
-    {"id": "bed_time", "title": "Who Wants A Bed Time?", "desc": "Run out of energy.", "icon": "moon"},
+    {"_note": "D-031, list and order from the human in D-052. Optional trigger fields: room (entered), all_treasures (every golden item of the level being played, in one run), goal_level (reach Mama in that level), no_falls (reach Mama with 0 falls), car_bump (bumped by the toy car), three_stars_all_levels (best 3 stars in every level), all_others (every other achievement unlocked).", "id": "coming_mommy", "title": "I'm Coming Mommy!", "desc": "Crawl out of your room into the hallway.", "icon": "door", "room": "corridor"},
+    {"id": "aw", "title": "Aw!", "desc": "Get bumped by Mochi the cat.", "icon": "paw"},
+    {"id": "pickup", "title": "Did you have fun today?", "desc": "Finish the Playgroup level.", "icon": "slide", "goal_level": "playground"},
+    {"id": "beep_beep", "title": "Baby driver on the loose!", "desc": "Get bumped by the toy car at the playgroup.", "icon": "car", "car_bump": true},
     {"id": "mama", "title": "Ma..ma!", "desc": "Reach Mama's arms.", "icon": "heart"},
-    {"id": "aw", "title": "Aw!", "desc": "Get bumped by Mochi the cat.", "icon": "paw"}
+    {"id": "bed_time", "title": "Who Wants A Bed Time?", "desc": "Run out of energy.", "icon": "moon"},
+    {"id": "oh_shiny", "title": "Oh Shiny!", "desc": "Find every golden treasure of a level in one run.", "icon": "sparkle", "all_treasures": true},
+    {"id": "steady_feet", "title": "Zero Wobbles!", "desc": "Reach Mama without falling even once.", "icon": "steps", "no_falls": true},
+    {"id": "superstar", "title": "Superstar Baby!", "desc": "Finish every level with 3 stars.", "icon": "stars", "three_stars_all_levels": true},
+    {"id": "genius", "title": "Baby Genius!", "desc": "Unlock every other achievement.", "icon": "cap", "all_others": true}
   ],
   "achievement_toast": {"_note": "D-031 toast: slides in at the right under the treasures panel, holds hold_sec, queues several.", "slide_sec": 0.35, "hold_sec": 2.8, "top_px": 180},
   "credits": {
