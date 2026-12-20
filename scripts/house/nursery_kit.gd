@@ -64,7 +64,8 @@ static func build(p: Dictionary) -> Node3D:
 			var s: float = float(p.get("size", 0.3))
 			k.shape(str(p.get("shape", "star")), Transform3D(Basis.IDENTITY.scaled(Vector3(s, s, 0.015)), Vector3(0, 0, 0.0075)), _col(p, "color", WHITE))
 		_:
-			push_warning("NurseryKit: unknown kit '%s'" % kind)
+			if not PlayKit.build_into(k, kind, p):  # playground kits (D-044)
+				push_warning("NurseryKit: unknown kit '%s'" % kind)
 	var wrapper := Node3D.new()
 	wrapper.name = kind.to_pascal_case()
 	var body := Node3D.new()

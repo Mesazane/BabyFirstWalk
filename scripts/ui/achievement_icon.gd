@@ -1,12 +1,15 @@
 class_name AchievementIcon
 extends Control
 ## Achievement badge drawn with polygons (D-031): no emoji or icon font, which the web build would show
-## as empty boxes. Kinds: "door", "sparkle", "moon", "heart", "paw". Locked badges are greyed out.
+## as empty boxes. Kinds: "door", "sparkle", "moon", "heart", "paw", and (D-050 / D-052) "slide",
+## "car", "steps", "stars", "cap". Locked badges are greyed out.
 
 const BROWN := Color("#4A3428")
 const FILLS: Dictionary = {
 	"door": Color("#8FD6C2"), "sparkle": Color("#F5C84C"), "moon": Color("#AFC3F0"),
 	"heart": Color("#F7A8B8"), "paw": Color("#F2B27A"),
+	"slide": Color("#9AD3BC"), "car": Color("#F4A99A"), "steps": Color("#CFE6F7"),
+	"stars": Color("#FBE3A1"), "cap": Color("#C9B6EE"),
 }
 const LOCKED_FILL := Color("#E3D8C8")
 const LOCKED_LINE := Color("#A8998A")
@@ -63,8 +66,64 @@ static func draw_badge(ci: CanvasItem, c: Vector2, r: float, icon_kind: String, 
 			for a in [-0.95, -0.33, 0.33, 0.95]:
 				var toe: Vector2 = c + Vector2(sin(a) * r * 0.48, -cos(a) * r * 0.42 - r * 0.05)
 				ci.draw_circle(toe, r * 0.13, line)
+		"slide", "car", "steps", "stars", "cap":
+			_draw_playgroup(ci, c, r, icon_kind, line, fill)
 		_:
 			ci.draw_circle(c, r * 0.3, line)
+
+
+## The D-050 / D-052 badges (playgroup and challenge achievements).
+static func _draw_playgroup(ci: CanvasItem, c: Vector2, r: float, icon_kind: String, line: Color, fill: Color) -> void:
+	var w: float = maxf(2.0, r * 0.1)
+	match icon_kind:
+		"slide":
+			# Ladder on the left, a platform, the chute curving down to the right.
+			var top := c + Vector2(-r * 0.3, -r * 0.42)
+			ci.draw_line(top + Vector2(-r * 0.18, 0), c + Vector2(-r * 0.48, r * 0.5), line, w)
+			ci.draw_line(top, c + Vector2(-r * 0.3, r * 0.5), line, w)
+			for k in range(3):
+				var y: float = -r * 0.2 + float(k) * r * 0.24
+				ci.draw_line(c + Vector2(-r * 0.46, y), c + Vector2(-r * 0.3, y), line, w * 0.8)
+			var chute := PackedVector2Array()
+			for k in range(9):
+				var t: float = float(k) / 8.0
+				chute.append(top.lerp(c + Vector2(r * 0.55, r * 0.45), t) + Vector2(0, -sin(t * PI) * r * 0.12 + t * t * r * 0.1))
+			ci.draw_polyline(chute, line, w * 1.6, true)
+		"car":
+			ci.draw_rect(Rect2(c + Vector2(-r * 0.55, -r * 0.05), Vector2(r * 1.1, r * 0.36)), line)
+			var cab := PackedVector2Array([c + Vector2(-r * 0.3, -r * 0.05), c + Vector2(-r * 0.2, -r * 0.42), c + Vector2(r * 0.25, -r * 0.42), c + Vector2(r * 0.35, -r * 0.05)])
+			ci.draw_polyline(cab, line, w, true)
+			for sx in [-0.3, 0.32]:
+				ci.draw_circle(c + Vector2(r * sx, r * 0.33), r * 0.16, line)
+				ci.draw_circle(c + Vector2(r * sx, r * 0.33), r * 0.07, fill)
+		"steps":
+			for k in range(2):
+				var o := Vector2(-r * 0.22 + float(k) * r * 0.44, r * 0.18 - float(k) * r * 0.36)
+				ci.draw_set_transform(c + o, -0.25, Vector2(0.7, 1.0))
+				ci.draw_circle(Vector2.ZERO, r * 0.24, line)
+				ci.draw_set_transform_matrix(Transform2D.IDENTITY)
+				for t in range(3):
+					ci.draw_circle(c + o + Vector2(-r * 0.12 + float(t) * r * 0.11, -r * 0.3 - absf(float(t) - 1.0) * -r * 0.02), r * 0.055, line)
+		"cap":
+			# Graduation cap: the board (a flat diamond), the crown under it and a tassel.
+			var board := PackedVector2Array([c + Vector2(-r * 0.62, -r * 0.12), c + Vector2(0, -r * 0.42), c + Vector2(r * 0.62, -r * 0.12), c + Vector2(0, r * 0.18)])
+			ci.draw_colored_polygon(PackedVector2Array([c + Vector2(-r * 0.34, 0.0), c + Vector2(r * 0.34, 0.0), c + Vector2(r * 0.3, r * 0.42), c + Vector2(-r * 0.3, r * 0.42)]), line)
+			ci.draw_colored_polygon(board, line)
+			ci.draw_line(c + Vector2(0, -r * 0.12), c + Vector2(r * 0.5, -r * 0.02), fill, w * 0.8)
+			ci.draw_line(c + Vector2(r * 0.5, -r * 0.02), c + Vector2(r * 0.5, r * 0.36), line, w * 0.9)
+			ci.draw_circle(c + Vector2(r * 0.5, r * 0.4), r * 0.08, line)
+		"stars":
+			_star5(ci, c + Vector2(0, -r * 0.12), r * 0.36, line)
+			_star5(ci, c + Vector2(-r * 0.46, r * 0.28), r * 0.22, line)
+			_star5(ci, c + Vector2(r * 0.46, r * 0.28), r * 0.22, line)
+
+
+static func _star5(ci: CanvasItem, c: Vector2, outer: float, col: Color) -> void:
+	var g := PackedVector2Array()
+	for k in range(10):
+		var a: float = -PI * 0.5 + PI * float(k) / 5.0
+		g.append(c + Vector2(cos(a), sin(a)) * (outer if k % 2 == 0 else outer * 0.45))
+	ci.draw_colored_polygon(g, col)
 
 
 static func _star4(ci: CanvasItem, c: Vector2, outer: float, inner: float, col: Color) -> void:

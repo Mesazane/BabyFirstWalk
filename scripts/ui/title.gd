@@ -23,6 +23,7 @@ var hint_bar: HintBar
 var achievements_panel: AchievementsPanel
 var settings_panel: SettingsPanel
 var credits_panel: CreditsPanel
+var level_panel: LevelSelectPanel
 var tutorial: TutorialPopup
 
 var viewport: SubViewport
@@ -37,15 +38,18 @@ var _wander_i: int = 0
 var _t: float = 0.0
 var _acc: float = 0.0
 var _start_after_tutorial: bool = false
+var _level_id: String = HouseConfig.DEFAULT_LEVEL
 
 
 func _ready() -> void:
+	HouseConfig.set_level(HouseConfig.DEFAULT_LEVEL)  # the backdrop is Bean's room (D-044)
 	HouseConfig.bind_input()
 	cfg = HouseConfig.section("main_menu")
 	_build_world()
 	_build_menu()
 	_build_panels()
 	refresh()
+	AudioDirector.play_menu_music()  # D-041: the lullaby (web audio starts on the first click / key)
 	UiFocus.grab_later(play_btn)  # Enter / A starts without a mouse (D-029)
 
 
@@ -203,23 +207,9 @@ func _build_menu() -> void:
 	pill.add_child(hint_bar)
 
 
-## The title as three stacked, tilted word stickers (cream, mint, cream), built from text.
+## The title as three stacked, tilted word stickers (GameLogo, shared with Credits).
 func _build_logo() -> Control:
-	var holder := Control.new()
-	holder.name = "Logo"
-	holder.custom_minimum_size = Vector2(420, 172)
-	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var words: Array = cfg.get("logo_words", ["Baby", "First", "Step"]) as Array
-	var fills: Array[Color] = [UiKit.PAPER, UiKit.MINT, UiKit.PAPER]
-	var tilts: Array[float] = [-4.0, 3.0, -2.0]
-	var offsets: Array[Vector2] = [Vector2(0, 0), Vector2(118, 50), Vector2(34, 104)]
-	for i in mini(words.size(), 3):
-		var st := Stamp.new(str(words[i]), 50, fills[i], tilts[i])
-		st.name = "Word%d" % i
-		holder.add_child(st)
-		st.position = offsets[i]
-		st.size = st.get_combined_minimum_size()
-	return holder
+	return GameLogo.new(cfg.get("logo_words", ["Baby", "First", "Step"]) as Array, 50)
 
 
 func _menu_button(text: String, parent: Control, px: int = 22) -> Button:
@@ -240,6 +230,10 @@ func _build_panels() -> void:
 	add_child(settings_panel)
 	credits_panel = CreditsPanel.new()
 	add_child(credits_panel)
+	level_panel = LevelSelectPanel.new()
+	add_child(level_panel)
+	level_panel.closed.connect(func() -> void: UiFocus.grab_later(play_btn))
+	level_panel.level_chosen.connect(_on_level_chosen)
 	tutorial = TutorialPopup.new()
 	add_child(tutorial)
 	_link(achievements_btn, achievements_panel)
@@ -257,19 +251,30 @@ func _link(btn: Button, panel: ModalPanel) -> void:
 
 
 func any_panel_open() -> bool:
-	for p: ModalPanel in [achievements_panel, settings_panel, credits_panel, tutorial]:
+	for p: ModalPanel in [achievements_panel, settings_panel, credits_panel, tutorial, level_panel]:
 		if p.visible:
 			return true
 	return false
 
 
 func _on_play() -> void:
-	AudioDirector.start_music()
-	AudioDirector.play(&"milk")
+	AudioDirector.play(&"milk")  # also wakes web audio on the click; run_started swaps the lullaby for the game music
+	level_panel.open()
+
+
+## A level card was picked (D-044): start it (the very first time, the How to Play slides come first).
+func _on_level_chosen(id: String) -> void:
+	_level_id = id
 	if not GameState.tutorial_seen:
 		_start_after_tutorial = true  # first run ever: How to Play first, then straight into the game
 		tutorial.open()
 		return
+	_start_level()
+
+
+## The data switches only now: the menu backdrop keeps running on the house until the run replaces it.
+func _start_level() -> void:
+	HouseConfig.set_level(_level_id)
 	EventBus.restart_requested.emit()
 
 
@@ -277,7 +282,7 @@ func _on_tutorial_closed() -> void:
 	GameState.mark_tutorial_seen()
 	if _start_after_tutorial:
 		_start_after_tutorial = false
-		EventBus.restart_requested.emit()
+		_start_level()
 		return
 	UiFocus.grab_later(howto_btn)
 

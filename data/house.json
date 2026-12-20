@@ -178,6 +178,7 @@
     "pose_smooth": 16.0,
     "shadow_radius_m": 0.3
   },
+  "aim_arc": {"_note": "D-051 crawl direction marker: a half circle on the floor around Bean, centred on the way the next limb will reach (the mouse / stick / arrow aim), with an arrowhead in the middle (no end arrows: D-053). The ends keep end_alpha of the middle's strength; an ink outline (outline_m wide) keeps it readable on light floors. follow_rate = how fast it turns to a new aim (per second).", "radius_m": 0.4, "width_m": 0.045, "span_deg": 180, "color": "#FFFFFF", "alpha": 0.85, "end_alpha": 0.8, "outline_color": "#4A3428", "outline_alpha": 0.45, "outline_m": 0.012, "arrow_m": 0.09, "follow_rate": 14.0},
   "floor": {
     "_note": "D-027 floor height map rasterised from the room geometry. Surfaces up to step_max_m (rugs, mats) are floor that Bean, Mama and items stand on; anything higher (up to max_h_m) that no collider covers becomes an extra collider.",
     "cell_m": 0.04,
@@ -592,22 +593,38 @@
     }
   },
   "achievements": [
-    {"id": "coming_mommy", "title": "I'm Coming Mommy!", "desc": "Crawl out of your room into the hallway.", "icon": "door", "room": "corridor"},
-    {"id": "oh_shiny", "title": "Oh Shiny!", "desc": "Find every golden treasure in one run.", "icon": "sparkle"},
-    {"id": "bed_time", "title": "Who Wants A Bed Time?", "desc": "Run out of energy.", "icon": "moon"},
+    {"_note": "D-031, list and order from the human in D-052. Optional trigger fields: room (entered), all_treasures (every golden item of the level being played, in one run), goal_level (reach Mama in that level), no_falls (reach Mama with 0 falls), car_bump (bumped by the toy car), three_stars_all_levels (best 3 stars in every level), all_others (every other achievement unlocked).", "id": "coming_mommy", "title": "I'm Coming Mommy!", "desc": "Crawl out of your room into the hallway.", "icon": "door", "room": "corridor"},
+    {"id": "aw", "title": "Aw!", "desc": "Get bumped by Mochi the cat.", "icon": "paw"},
+    {"id": "pickup", "title": "Did you have fun today?", "desc": "Finish the Playgroup level.", "icon": "slide", "goal_level": "playground"},
+    {"id": "beep_beep", "title": "Baby driver on the loose!", "desc": "Get bumped by the toy car at the playgroup.", "icon": "car", "car_bump": true},
     {"id": "mama", "title": "Ma..ma!", "desc": "Reach Mama's arms.", "icon": "heart"},
-    {"id": "aw", "title": "Aw!", "desc": "Get bumped by Mochi the cat.", "icon": "paw"}
+    {"id": "bed_time", "title": "Who Wants A Bed Time?", "desc": "Run out of energy.", "icon": "moon"},
+    {"id": "oh_shiny", "title": "Oh Shiny!", "desc": "Find every golden treasure of a level in one run.", "icon": "sparkle", "all_treasures": true},
+    {"id": "steady_feet", "title": "Zero Wobbles!", "desc": "Reach Mama without falling even once.", "icon": "steps", "no_falls": true},
+    {"id": "superstar", "title": "Superstar Baby!", "desc": "Finish every level with 3 stars.", "icon": "stars", "three_stars_all_levels": true},
+    {"id": "genius", "title": "Baby Genius!", "desc": "Unlock every other achievement.", "icon": "cap", "all_others": true}
   ],
   "achievement_toast": {"_note": "D-031 toast: slides in at the right under the treasures panel, holds hold_sec, queues several.", "slide_sec": 0.35, "hold_sec": 2.8, "top_px": 180},
   "credits": {
-    "_note": "Main menu > Credits (D-032). Plain ASCII so the web build needs no extra font. team = the 'Kelompok' section at the top (D-038): NRP and name per member.",
+    "_note": "Main menu > Credits (D-032, layout D-041). Plain ASCII so the web build needs no extra font. Left: two photo frames stacked (D-043; photos = top then bottom: an image path, or {path, frames, columns, fps} for an animated photo kept as a frame sheet (D-057: the team GIF, 21 frames of 80 ms in a 7 x 3 grid); every frame is photo_width_px wide and as tall as its photo; a drawn placeholder while a file is missing). Right: the game logo, made_with under it, the course lines (first one highlighted), 'Kelompok' (D-038: NRP and name per member), then the asset lines small in a scroll box of assets_height_px.",
+    "card_width_px": 1000,
+    "photos": [{"path": "res://assets/ui/team_photo_1.jpg", "frames": 21, "columns": 7, "fps": 12.5}, "res://assets/ui/team_photo_2.jpg"],
+    "photo_width_px": 270,
+    "photo_border_px": 6,
+    "photo_placeholder": "Photo\ngoes here",
+    "logo_px": 28,
+    "made_with": "Made with Godot Engine 4.7 (MIT)",
+    "course": ["Final Project Teknik Pengembangan Game 2026", "Departemen Teknik Informatika ITS", "Dosen: Imam Kuswardayan, S.Kom, M.T"],
+    "assets_title": "Assets",
+    "assets_height_px": 150,
+    "scroll_step_px": 24,
+    "thanks": "Thank you for playing!",
     "team_title": "Kelompok",
     "team": [
       {"nrp": "5025231233", "name": "Muhammad Farrel Fathin Wibowo"},
       {"nrp": "5025231215", "name": "Ryan Marvin Sirait"}
     ],
     "lines": [
-      {"role": "Game", "text": "Baby First Step - made with Godot Engine 4 (MIT)"},
       {"role": "Baby (Bean)", "text": "weirdfella - cgtrader.com/designers/weirdfella"},
       {"role": "Mama", "text": "manneko - manneko.itch.io/low-poly-girl-animated"},
       {"role": "Mochi the cat", "text": "skfb.ly/6VG9n"},
@@ -617,10 +634,16 @@
       {"role": "Parents' bedroom", "text": "skfb.ly/6UUDT"},
       {"role": "Living room", "text": "skfb.ly/6CNHV"},
       {"role": "Furniture Kit", "text": "Kenney - kenney.nl (CC0)"},
-      {"role": "Nursery, audio", "text": "Original: built in code and synthesized for this game"}
+      {"role": "Playground props", "text": "Isa Lousberg (Tiny Treats) - isalousberg.com (CC0)"},
+      {"role": "Nursery, playgroup", "text": "Original: built in code for this game"},
+      {"role": "Toy car, audio", "text": "Original: modelled in Blender and synthesized for this game"}
     ]
   },
-  "main_menu": {"_note": "Main menu backdrop (D-032): one room built live, Bean crawling between wander points (room-local metres). view_shift = how far right of centre the room sits, as a fraction of the camera size.", "room": "baby_room", "extra_walls": ["N"], "camera_size_m": 5.0, "view_shift": 0.3, "bg_color": "#F3E2CF", "wander_points": [[1.7, 2.5], [1.1, 2.1], [2.2, 1.9], [2.3, 2.8], [1.4, 2.9]], "wander_reach_m": 0.3, "gait_lift_sec": 0.24, "gait_rest_sec": 0.14, "logo_words": ["Baby", "First", "Step"], "subtitle": "Crawl out of your room, stand up, and run to Mama!"},
+  "levels": [
+    {"_note": "D-044. Play opens a level picker. A level with a file replaces whole sections of this file while it is played (data/levels/*.json); the house has none. Each level has its own floor bake (tools/bake_floor.gd bakes all).", "id": "house", "name": "Bean's House", "desc": "Crawl out of the nursery and run to Mama in the living room."},
+    {"id": "playground", "name": "Playgroup", "desc": "Dodge the ball-pushing kids and the toy car on the way to Mama at the playground.", "file": "res://data/levels/playground.json"}
+  ],
+  "main_menu": {"_note": "Main menu backdrop (D-032): one room built live, Bean crawling between wander points (room-local metres). view_shift = how far right of centre the room sits, as a fraction of the camera size. music = the menu lullaby (D-041, tools/generate_audio.py), music_db its volume (the file is mixed louder than the game layers), music_fade_sec the crossfade to and from the game music.", "room": "baby_room", "extra_walls": ["N"], "camera_size_m": 5.0, "view_shift": 0.3, "bg_color": "#F3E2CF", "wander_points": [[1.7, 2.5], [1.1, 2.1], [2.2, 1.9], [2.3, 2.8], [1.4, 2.9]], "wander_reach_m": 0.3, "gait_lift_sec": 0.24, "gait_rest_sec": 0.14, "logo_words": ["Baby", "First", "Step"], "music": "res://assets/audio/music_menu.wav", "music_db": -14.0, "music_fade_sec": 1.0, "subtitle": "Crawl out of your room, stand up, and run to Mama!"},
   "tutorial": {
     "_note": "How to Play slides (D-032). {limb_lh} etc. become the current device's button names (prompts). art = the drawn diagram: crawl, turn, run, care.",
     "slides": [

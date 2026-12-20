@@ -1,0 +1,810 @@
+{
+  "_note": "Level 2: the playgroup (D-044, layout D-046). Every top-level key here replaces the same section of data/house.json while this level is played. Crawl in the playroom, stand up in the hallway west of phase_switch.run_x, then run through the WHOLE playground: hedge rows split it into three lanes joined at alternate ends (east gap, then west gap), so Bean zigzags past every hazard to Mama, who waits to pick Bean up at the gate in the far fence. Hazards: kids pushing big balls and a kid driving a ride-on car (D-045, look D-047). Positions are room-local metres unless a note says world.",
+  "captions": {
+    "start": "Bean wants Mama! Crawl out of the playroom.",
+    "run": "Run through the playground to Mama at the gate!"
+  },
+  "floor_bake": "res://data/floor_bake_playground.res",
+  "start": {
+    "pos": [
+      9.9,
+      4.9
+    ],
+    "yaw_deg": -90
+  },
+  "phase_switch": {
+    "_note": "Crawl until Bean is in the hallway west of run_x (world x), then stand up and run.",
+    "room": "hall",
+    "run_x": 5.6,
+    "stand_up_time": 1.6
+  },
+  "living_call": {
+    "_note": "D-046: Bean shouts for Mama on entering the last lane (zone = world rect x0, z0, x1, z1), not at the playground door.",
+    "room": "yard",
+    "zone": [
+      0.0,
+      -12.0,
+      9.0,
+      -8.2
+    ],
+    "min_depth_m": 0.45,
+    "turn_delay": 0.55,
+    "turn_time": 0.9
+  },
+  "doors": [
+    {
+      "_note": "playroom <-> hall",
+      "z": 1.8,
+      "x0": 8.0,
+      "x1": 9.1
+    },
+    {
+      "_note": "hall <-> playground",
+      "z": 0.0,
+      "x0": 1.2,
+      "x1": 2.5
+    }
+  ],
+  "rooms": [
+    {
+      "id": "playroom",
+      "name": "Playroom",
+      "rect": [
+        6.4,
+        1.8,
+        11.4,
+        6.0
+      ],
+      "floor_color": "#EBD8BC",
+      "walls": [
+        "W",
+        "S",
+        "E"
+      ],
+      "wall_paint": {
+        "lower": "#CDEBDD",
+        "upper": "#FCEFC7",
+        "rail": "#FFFFFF",
+        "base": "#FFFFFF",
+        "rail_h": 0.9
+      },
+      "props": [
+        {
+          "_note": "Foam mat under Bean's start",
+          "kit": "play_mat",
+          "pos": [
+            3.5,
+            3.1
+          ],
+          "tiles": 3,
+          "tile_m": 0.42,
+          "collide": false
+        },
+        {
+          "kit": "ball_pit",
+          "pos": [
+            0.95,
+            3.25
+          ],
+          "size": 1.3
+        },
+        {
+          "_note": "Tiny Treats slide (CC0), D-048",
+          "model": "res://assets/models/playground/slide_A.gltf",
+          "pos": [
+            0.85,
+            1.15
+          ],
+          "rot": 0,
+          "height_m": 1.15
+        },
+        {
+          "kit": "toy_shelf",
+          "pos": [
+            3.3,
+            4.03
+          ],
+          "rot": 180,
+          "width": 1.0
+        },
+        {
+          "kit": "toy_chest",
+          "pos": [
+            4.63,
+            0.9
+          ],
+          "rot": 270,
+          "color": "#F7C6D0"
+        },
+        {
+          "kit": "blocks",
+          "pos": [
+            2.3,
+            2.3
+          ],
+          "letters": "PLAY",
+          "collide": false
+        },
+        {
+          "kit": "ring_stacker",
+          "pos": [
+            4.5,
+            3.6
+          ],
+          "collide": false
+        },
+        {
+          "kit": "bunting",
+          "pos": [
+            0.065,
+            0.4
+          ],
+          "y": 2.05,
+          "rot": 90,
+          "length": 3.4,
+          "sag": 0.2,
+          "flags": 13,
+          "wall": true,
+          "collide": false
+        },
+        {
+          "kit": "plaques",
+          "pos": [
+            2.5,
+            4.135
+          ],
+          "y": 1.75,
+          "rot": 180,
+          "text": "PLAY",
+          "size": 0.24,
+          "wall": true,
+          "collide": false
+        },
+        {
+          "kit": "decal",
+          "pos": [
+            4.935,
+            2.2
+          ],
+          "y": 1.45,
+          "rot": 270,
+          "shape": "cloud",
+          "size": 0.45,
+          "color": "#FFFFFF",
+          "wall": true,
+          "collide": false
+        },
+        {
+          "kit": "decal",
+          "pos": [
+            4.935,
+            3.2
+          ],
+          "y": 1.3,
+          "rot": 270,
+          "shape": "star",
+          "size": 0.22,
+          "color": "#FBE3A1",
+          "wall": true,
+          "collide": false
+        },
+        {
+          "model": "res://assets/models/playground/spring_horse_B.gltf",
+          "pos": [
+            4.35,
+            2.6
+          ],
+          "rot": -60,
+          "height_m": 0.6
+        },
+        {
+          "model": "res://assets/models/playground/bucket_A.gltf",
+          "pos": [
+            1.95,
+            3.7
+          ],
+          "rot": 0,
+          "collide": false,
+          "height_m": 0.16
+        }
+      ]
+    },
+    {
+      "id": "hall",
+      "name": "Hallway",
+      "rect": [
+        0.0,
+        0.0,
+        11.4,
+        1.8
+      ],
+      "floor_color": "#D9A574",
+      "walls": [
+        "N",
+        "S",
+        "W",
+        "E"
+      ],
+      "props": [
+        {
+          "model": "res://assets/models/kenney_furniture/rugRectangle.glb",
+          "pos": [
+            8.0,
+            0.9
+          ],
+          "rot": 90,
+          "max_extent_m": 2.6,
+          "collide": false
+        },
+        {
+          "model": "res://assets/models/kenney_furniture/rugDoormat.glb",
+          "pos": [
+            1.85,
+            0.85
+          ],
+          "rot": 0,
+          "max_extent_m": 0.9,
+          "collide": false
+        },
+        {
+          "kit": "cubbies",
+          "pos": [
+            4.6,
+            0.22
+          ],
+          "rot": 0,
+          "width": 1.6
+        },
+        {
+          "model": "res://assets/models/kenney_furniture/pottedPlant.glb",
+          "pos": [
+            0.35,
+            1.45
+          ],
+          "rot": 0,
+          "height_m": 0.95
+        },
+        {
+          "model": "res://assets/models/kenney_furniture/plantSmall1.glb",
+          "pos": [
+            11.05,
+            0.3
+          ],
+          "rot": 0,
+          "height_m": 0.5
+        }
+      ]
+    },
+    {
+      "id": "yard",
+      "name": "Playground",
+      "rect": [
+        0.0,
+        -12.0,
+        9.0,
+        0.0
+      ],
+      "floor_color": "#A9D68E",
+      "walls": [],
+      "props": [
+        {
+          "_note": "Perimeter fence; the south side is open at the hallway door (x 1.2-2.5): raised geometry becomes a floor-map collider even with collide false (D-049), the north side leaves the gate open where Mama waits.",
+          "kit": "fence",
+          "pos": [
+            0.6,
+            11.94
+          ],
+          "rot": 0,
+          "length": 1.2,
+          "color": "#9AD3BC",
+          "collide": false
+        },
+        {
+          "kit": "fence",
+          "pos": [
+            5.75,
+            11.94
+          ],
+          "rot": 0,
+          "length": 6.5,
+          "color": "#9AD3BC",
+          "collide": false
+        },
+        {
+          "kit": "fence",
+          "pos": [
+            0.06,
+            6.0
+          ],
+          "rot": 90,
+          "length": 12.0,
+          "color": "#9AD3BC",
+          "collide": false
+        },
+        {
+          "kit": "fence",
+          "pos": [
+            8.94,
+            6.0
+          ],
+          "rot": 90,
+          "length": 12.0,
+          "color": "#9AD3BC",
+          "collide": false
+        },
+        {
+          "kit": "fence",
+          "pos": [
+            3.35,
+            0.06
+          ],
+          "rot": 0,
+          "length": 6.7,
+          "color": "#9AD3BC",
+          "collide": false
+        },
+        {
+          "kit": "fence",
+          "pos": [
+            8.75,
+            0.06
+          ],
+          "rot": 0,
+          "length": 0.5,
+          "color": "#9AD3BC",
+          "collide": false
+        },
+        {
+          "kit": "gate",
+          "pos": [
+            7.6,
+            0.08
+          ],
+          "rot": 0,
+          "width": 1.6,
+          "text": "PICK UP"
+        },
+        {
+          "_note": "Lane walls: hedges with a gap at the east end (lane 1 -> 2) and at the west end (lane 2 -> 3).",
+          "kit": "hedge",
+          "pos": [
+            3.3,
+            8.0
+          ],
+          "rot": 0,
+          "length": 6.6
+        },
+        {
+          "kit": "hedge",
+          "pos": [
+            5.7,
+            4.0
+          ],
+          "rot": 0,
+          "length": 6.6
+        },
+        {
+          "_note": "Tiny Treats Fun Playground models (CC0, Isa Lousberg), D-048. Lane 1:",
+          "model": "res://assets/models/playground/sandbox_square_decorated.gltf",
+          "pos": [
+            4.0,
+            9.9
+          ],
+          "rot": 0,
+          "max_extent_m": 1.4
+        },
+        {
+          "model": "res://assets/models/playground/spring_horse_A.gltf",
+          "pos": [
+            2.0,
+            10.9
+          ],
+          "rot": 90,
+          "height_m": 0.7
+        },
+        {
+          "model": "res://assets/models/playground/monkeybar_A.gltf",
+          "pos": [
+            7.3,
+            10.4
+          ],
+          "rot": 0,
+          "height_m": 1.2
+        },
+        {
+          "model": "res://assets/models/playground/tree_large.gltf",
+          "pos": [
+            0.7,
+            9.3
+          ],
+          "rot": 0,
+          "height_m": 1.9
+        },
+        {
+          "model": "res://assets/models/playground/tree_small.gltf",
+          "pos": [
+            8.45,
+            11.45
+          ],
+          "rot": 0,
+          "height_m": 1.4
+        },
+        {
+          "model": "res://assets/models/playground/tire_blue.gltf",
+          "pos": [
+            3.0,
+            11.3
+          ],
+          "rot": 30,
+          "max_extent_m": 0.45,
+          "collide": false
+        },
+        {
+          "model": "res://assets/models/playground/stepping_stumps_A.gltf",
+          "pos": [
+            5.9,
+            11.3
+          ],
+          "rot": 0,
+          "max_extent_m": 0.55,
+          "collide": false
+        },
+        {
+          "_note": "Lane 2:",
+          "model": "res://assets/models/playground/slide_A.gltf",
+          "pos": [
+            6.0,
+            5.9
+          ],
+          "rot": 90,
+          "height_m": 1.5
+        },
+        {
+          "model": "res://assets/models/playground/seesaw_large.gltf",
+          "pos": [
+            3.6,
+            7.15
+          ],
+          "rot": 90,
+          "height_m": 0.45
+        },
+        {
+          "kit": "ball_pit",
+          "pos": [
+            0.9,
+            7.0
+          ],
+          "size": 1.2
+        },
+        {
+          "model": "res://assets/models/playground/tire_pink.gltf",
+          "pos": [
+            8.2,
+            7.4
+          ],
+          "rot": 0,
+          "max_extent_m": 0.45,
+          "collide": false
+        },
+        {
+          "_note": "Lane 3:",
+          "model": "res://assets/models/playground/swing_A_large.gltf",
+          "pos": [
+            2.6,
+            0.95
+          ],
+          "rot": 0,
+          "height_m": 1.5
+        },
+        {
+          "model": "res://assets/models/playground/merry_go_round.gltf",
+          "pos": [
+            5.1,
+            1.2
+          ],
+          "rot": 0,
+          "max_extent_m": 1.3
+        },
+        {
+          "model": "res://assets/models/playground/picnic_table.gltf",
+          "pos": [
+            8.35,
+            3.3
+          ],
+          "rot": 90,
+          "max_extent_m": 1.0
+        },
+        {
+          "model": "res://assets/models/playground/sandcastle_A.gltf",
+          "pos": [
+            1.0,
+            2.9
+          ],
+          "rot": 0,
+          "max_extent_m": 0.28,
+          "collide": false
+        },
+        {
+          "model": "res://assets/models/playground/tire_yellow.gltf",
+          "pos": [
+            6.3,
+            3.4
+          ],
+          "rot": -20,
+          "max_extent_m": 0.45,
+          "collide": false
+        },
+        {
+          "kit": "ball",
+          "pos": [
+            2.2,
+            10.8
+          ],
+          "color": "#CFE6F7",
+          "collide": false
+        },
+        {
+          "kit": "ball",
+          "pos": [
+            7.6,
+            6.8
+          ],
+          "color": "#FBE3A1",
+          "collide": false
+        }
+      ]
+    }
+  ],
+  "mom": {
+    "room": "yard",
+    "pos": [
+      7.6,
+      0.75
+    ],
+    "face_start": [
+      0.0,
+      -1.0
+    ],
+    "height_m": 1.68,
+    "model": "res://assets/models/mom/mom.glb",
+    "anim_idle": "idle",
+    "anim_kneel": "mom_idle",
+    "anim_hug": "mom_hug"
+  },
+  "golden_items": {
+    "pacifier": {
+      "room": "playroom",
+      "pos": [
+        0.45,
+        2.15
+      ],
+      "model": "res://assets/models/gold/pacifier_emas.glb",
+      "max_extent_m": 0.24,
+      "label": "Golden Pacifier",
+      "effect": "Stamina drains 45% slower",
+      "stamina_cost_mult": 0.55,
+      "speed_mult": 1.0
+    },
+    "shoes": {
+      "room": "yard",
+      "pos": [
+        8.3,
+        10.9
+      ],
+      "model": "res://assets/models/gold/sepatu_bayi_emas.glb",
+      "max_extent_m": 0.26,
+      "label": "Golden Baby Shoes",
+      "effect": "Speed +30%",
+      "stamina_cost_mult": 1.0,
+      "speed_mult": 1.3
+    },
+    "bucket": {
+      "room": "yard",
+      "pos": [
+        0.55,
+        0.6
+      ],
+      "model": "res://assets/models/playground/bucket_A.gltf",
+      "max_extent_m": 0.22,
+      "gold_tint": "#F5C84C",
+      "label": "Golden Bucket",
+      "effect": "Energy drains 20% slower, speed +10%",
+      "stamina_cost_mult": 0.8,
+      "speed_mult": 1.1
+    },
+    "pickup_radius_m": 0.42
+  },
+  "pickups": {
+    "milk": {
+      "_note": "D-030 milk bottles, room-local positions.",
+      "model": "res://assets/models/milk/milk_bottle.glb",
+      "height_m": 0.22,
+      "stamina": 35.0,
+      "radius_m": 0.38,
+      "label": "Milk",
+      "items": [
+        {
+          "room": "hall",
+          "pos": [
+            6.8,
+            1.3
+          ]
+        },
+        {
+          "room": "yard",
+          "pos": [
+            7.9,
+            5.0
+          ]
+        },
+        {
+          "room": "yard",
+          "pos": [
+            1.0,
+            2.6
+          ]
+        }
+      ]
+    }
+  },
+  "hazards": {
+    "_note": "D-045. ball_kids: a toddler pushing a big rubber ball; it rolls in a random direction, turns to a new random one every turn_sec (+- turn_jitter_sec) and when it meets a wall or furniture. car: a kid driving a ride-on toy car (red body, yellow roof, no trolley), same random roaming, faster, and it steers smoothly (turn_rate). Each lives in its room's rect, or in 'area' (room-local x0, z0, x1, z1) when given, shrunk by margin_m. A hit (Bean within hit_radius_m + Bean's body radius of the ball, the kid or the car) knocks Bean over like Mochi does: stamina_cost, then immune_sec for every hazard. start_pause_sec gives Bean a moment at the start; after a bump the hazard backs off and waits bump_wait_sec. Look (D-047): the kids are Bean's own model (BabyAvatar) a little bigger (kid_scale), walking with arms out to push or seated in the car; shirt_hue recolours the green shirt (0..1 hue).",
+    "ball_kids": [
+      {
+        "name": "Lily",
+        "room": "playroom",
+        "start": [
+          1.9,
+          1.3
+        ],
+        "shirt_hue": 0.95,
+        "ball_color": "#7FC4F0"
+      },
+      {
+        "name": "Raka",
+        "room": "playroom",
+        "start": [
+          3.6,
+          1.4
+        ],
+        "shirt_hue": 0.6,
+        "ball_color": "#F5C84C"
+      },
+      {
+        "name": "Nadia",
+        "room": "yard",
+        "area": [
+          0.3,
+          8.4,
+          8.7,
+          11.7
+        ],
+        "start": [
+          6.4,
+          10.3
+        ],
+        "shirt_hue": 0.8,
+        "ball_color": "#F08A8A"
+      },
+      {
+        "name": "Kevin",
+        "room": "yard",
+        "area": [
+          0.3,
+          0.3,
+          6.4,
+          3.7
+        ],
+        "start": [
+          2.0,
+          2.2
+        ],
+        "shirt_hue": 0.12,
+        "ball_color": "#9FD3B8"
+      }
+    ],
+    "ball_kid": {
+      "ball_radius_m": 0.24,
+      "speed_mps": 0.42,
+      "turn_sec": 2.6,
+      "turn_jitter_sec": 1.2,
+      "turn_rate": 2.2,
+      "margin_m": 0.3,
+      "start_pause_sec": 2.0,
+      "hit_radius_m": 0.06,
+      "stamina_cost": 10.0,
+      "immune_sec": 2.5,
+      "bump_wait_sec": 0.8,
+      "kid_scale": 1.15,
+      "kid_gap_m": 0.2,
+      "kid_stride_m": 0.3
+    },
+    "car": {
+      "name": "Dimas",
+      "room": "yard",
+      "start": [
+        3.2,
+        6.0
+      ],
+      "length_m": 0.95,
+      "width_m": 0.55,
+      "speed_mps": 0.85,
+      "turn_sec": 2.2,
+      "turn_jitter_sec": 1.0,
+      "turn_rate": 1.6,
+      "margin_m": 0.45,
+      "start_pause_sec": 1.0,
+      "hit_radius_m": 0.08,
+      "stamina_cost": 14.0,
+      "immune_sec": 2.5,
+      "bump_wait_sec": 1.0,
+      "area": [
+        0.3,
+        4.4,
+        8.7,
+        7.6
+      ],
+      "shirt_hue": 0.55,
+      "kid_scale": 0.92,
+      "model": "res://assets/models/toys/ride_on_car.glb",
+      "seat_y_m": 0.33,
+      "seat_back_m": 0.12
+    }
+  },
+  "call_mom": {
+    "_note": "D-029 hints for this level. A 'route' (world x, z waypoints from the door, D-046) points the arrow at the end of the route segment Bean is nearest to; the route ends at Mama.",
+    "cooldown_sec": 3.0,
+    "bubble": "Mama?",
+    "bubble_sec": 0.9,
+    "reply_delay_sec": 0.95,
+    "reply_sec": 2.6,
+    "arrow_sec": 2.4,
+    "arrow_len_m": 0.9,
+    "hints": {
+      "playroom": {
+        "text": "Mama: \"I'm outside at the playground, Bean! Come out!\"",
+        "toward": [
+          8.55,
+          1.4
+        ]
+      },
+      "hall": {
+        "text": "Mama: \"Down the hall and out the door, sweetie!\"",
+        "toward": [
+          1.85,
+          -0.4
+        ]
+      },
+      "yard": {
+        "text": "Mama: \"I'm at the gate, Bean! Go round the hedges!\"",
+        "toward": "mom",
+        "route": [
+          [
+            1.85,
+            -1.0
+          ],
+          [
+            7.75,
+            -2.0
+          ],
+          [
+            7.75,
+            -6.0
+          ],
+          [
+            1.25,
+            -6.0
+          ],
+          [
+            1.25,
+            -10.0
+          ]
+        ]
+      }
+    },
+    "default_hint": {
+      "text": "Mama: \"Bean? Mama's waiting at the playground!\"",
+      "toward": "mom"
+    }
+  }
+}

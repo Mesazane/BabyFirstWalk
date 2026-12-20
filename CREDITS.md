@@ -7,6 +7,7 @@ All third-party assets are **CC0 1.0 (public domain)**. Credit is not required, 
 | Pack | Author | Licence | Used for | Location |
 |---|---|---|---|---|
 | Furniture Kit (2.0) | Kenney — www.kenney.nl | CC0 1.0 | House props (kitchen, hallway: kitchen units, rugs, plants, boxes…) | `assets/models/kenney_furniture/` |
+| Tiny Treats – Fun Playground (1.0, free) | Isa Lousberg — www.isalousberg.com (tinytreats.itch.io/fun-playground) | CC0 1.0 | Playgroup level: slide, swings, seesaw, merry-go-round, sandboxes, spring horses, monkey bars, picnic table, trees, tyres, stumps, sandcastle, bucket (D-048) | `assets/models/playground/` (licence: `License.txt`) |
 
 The pack folder keeps its original `License.txt`.
 
@@ -33,5 +34,7 @@ Fredoka (Medium and Bold), Copyright 2016 The Fredoka Project Authors (https://g
 ## Original work
 
 - Nursery props and wall decor in Bean's room: built in code from primitives (`scripts/house/nursery_kit.gd`), no third-party assets.
+- Playgroup kits (ball pit, hedges, fence, gate, cubbies) and the big balls: built in code (`scripts/house/play_kit.gd`, `play_figures.gd`).
+- Ride-on toy car `assets/models/toys/ride_on_car.glb`: modelled in Blender for this game (D-047).
 - Audio: synthesized originals (`tools/generate_audio.py`), including Mochi's meow and hiss.
 - Tools: Godot Engine 4.7 (MIT).

@@ -1,10 +1,49 @@
 class_name HouseConfig
 extends RefCounted
 ## Loads data/house.json (D-025), the only source of house-mode numbers, and binds its input actions.
+## Levels (D-044): house.json "levels" lists them; a level with a "file" (e.g. data/levels/playground.json)
+## replaces whole top-level sections of house.json (rooms, doors, start, mom, hazards, ...) while it is
+## the current level. set_level() switches; the main menu always runs on the house ("house").
 
 const JSON_PATH := "res://data/house.json"
+const DEFAULT_LEVEL := "house"
 
 static var _cache: Dictionary = {}
+static var level_id: String = DEFAULT_LEVEL
+
+
+## Makes `id` the current level (unknown ids fall back to the house). Sections handed out before stay
+## valid dictionaries but belong to the old level: callers re-read after switching.
+static func set_level(id: String) -> void:
+	if level_info(id).is_empty():
+		id = DEFAULT_LEVEL
+	if id == level_id and not _cache.is_empty():
+		return
+	level_id = id
+	reload()
+
+
+## The "levels" entry for `id` ({} when unknown).
+static func level_info(id: String) -> Dictionary:
+	for l in _base().get("levels", []):
+		if str((l as Dictionary).get("id", "")) == id:
+			return l as Dictionary
+	return {}
+
+
+static func levels() -> Array:
+	return _base().get("levels", []) as Array
+
+
+static var _base_cache: Dictionary = {}
+
+
+static func _base() -> Dictionary:
+	if _base_cache.is_empty():
+		var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(JSON_PATH))
+		if parsed is Dictionary:
+			_base_cache = parsed as Dictionary
+	return _base_cache
 
 
 static func data() -> Dictionary:
@@ -19,9 +58,20 @@ static func reload() -> Dictionary:
 	if not (parsed is Dictionary):
 		push_error("HouseConfig: cannot parse %s" % JSON_PATH)
 		return _cache
+	_base_cache = parsed as Dictionary
+	var merged: Dictionary = (parsed as Dictionary).duplicate()
+	var file: String = str(level_info(level_id).get("file", ""))
+	if file != "":
+		var lv: Variant = JSON.parse_string(FileAccess.get_file_as_string(file))
+		if lv is Dictionary:
+			for k in (lv as Dictionary).keys():
+				if not str(k).begins_with("_"):
+					merged[k] = lv[k]  # whole sections: a level never mixes its rooms with the house's
+		else:
+			push_error("HouseConfig: cannot parse level file %s" % file)
 	# Keep the same Dictionary instance so sections handed out earlier stay valid.
 	_cache.clear()
-	_cache.merge(parsed as Dictionary)
+	_cache.merge(merged)
 	return _cache
 
 

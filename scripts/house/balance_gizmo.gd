@@ -3,7 +3,8 @@ extends MeshInstance3D
 ## Floor overlay that shows the balance state (D-025), so the player can see which side is about to give.
 ## Crawl: a disc per limb with its key letter (filled = planted, ring + line = lifted and reaching)
 ## and the centre of mass (green = safe, red = tipping). The support-polygon lines between the limbs
-## were removed (D-035).
+## were removed (D-035). A half circle around Bean (D-051) faces the aim: where the next lifted limb
+## will reach, following the mouse, the stick or the aim keys ("aim_arc" in house.json).
 ## Run: a ring around the feet with a dot that drifts the way the body leans.
 ## Limb labels follow the last used device (Q/E/A/D or LB/RB/LT/RT, D-029). Mama's answer to a call
 ## draws a short floor arrow pointing the way (show_hint).
@@ -22,6 +23,7 @@ var _hint_from: Vector2 = Vector2.ZERO
 var _hint_to: Vector2 = Vector2.ZERO
 var _hint_len: float = 0.9
 var hint_t: float = 0.0
+var arc_angle: float = NAN  ## shown direction of the aim arc (radians in the floor plane)
 
 
 func _ready() -> void:
@@ -103,6 +105,7 @@ func draw_crawl(c: CrawlSim, aim: Vector2) -> void:
 	var col: Color = _danger_color(maxf(danger, tilt))
 	# No lines between the limbs (D-035): the limb discs, the reach of a lifted limb and the centre of
 	# mass (green -> red as Bean tips) carry the balance state.
+	_draw_aim_arc(c, aim)
 	var com: Vector2 = c.com_point()
 	_disc(com, 0.04, col, 12)
 	_disc(com, 0.022, Color.WHITE, 10)
@@ -121,6 +124,59 @@ func draw_crawl(c: CrawlSim, aim: Vector2) -> void:
 		_labels[i].position = Vector3(p.x + outward.x, 0.05 + c.limb_lift_height(i), p.y + outward.y) - global_position
 	_draw_hint(c.pos)
 	_im.surface_end()
+
+
+## D-051: half circle on the floor around the body, centred on the aim direction, with an arrowhead in
+## the middle and a thin ink outline (the end arrows were dropped: distracting, D-053). Turns smoothly
+## toward a new aim (follow_rate).
+func _draw_aim_arc(c: CrawlSim, aim: Vector2) -> void:
+	var cfg: Dictionary = HouseConfig.section("aim_arc")
+	if cfg.is_empty():
+		return
+	var centre: Vector2 = (c.pos + c.chest_point()) * 0.5
+	var to_aim: Vector2 = aim - centre
+	var target: float = to_aim.angle() if to_aim.length() > 0.05 else c.forward().angle()
+	if is_nan(arc_angle):
+		arc_angle = target
+	arc_angle = lerp_angle(arc_angle, target, clampf(float(cfg.get("follow_rate", 14.0)) * get_process_delta_time(), 0.0, 1.0))
+	var base := Color(str(cfg.get("color", "#FFFFFF")), float(cfg.get("alpha", 0.85)))
+	var ink := Color(str(cfg.get("outline_color", "#4A3428")), float(cfg.get("outline_alpha", 0.45)))
+	var ow: float = float(cfg.get("outline_m", 0.012))
+	_arc_pass(cfg, centre, ow, ink)  # outline first, the white band on top
+	_arc_pass(cfg, centre, 0.0, base)
+
+
+## One layer of the aim arc: band + middle arrowhead, grown by `grow` metres (the outline layer).
+func _arc_pass(cfg: Dictionary, centre: Vector2, grow: float, col: Color) -> void:
+	var r: float = float(cfg.get("radius_m", 0.4))
+	var w: float = float(cfg.get("width_m", 0.045))
+	var half: float = deg_to_rad(float(cfg.get("span_deg", 180.0))) * 0.5
+	var end_a: float = float(cfg.get("end_alpha", 0.55))
+	var r_out: float = r + grow
+	var r_in: float = r - w - grow
+	var seg: int = 24
+	for k in range(seg):
+		var t0: float = float(k) / float(seg)
+		var t1: float = float(k + 1) / float(seg)
+		var a0: float = arc_angle - half + 2.0 * half * t0
+		var a1: float = arc_angle - half + 2.0 * half * t1
+		var o0 := Vector2(cos(a0), sin(a0))
+		var o1 := Vector2(cos(a1), sin(a1))
+		var c0 := Color(col, col.a * lerpf(end_a, 1.0, sin(t0 * PI)))  # strongest in the middle
+		var c1 := Color(col, col.a * lerpf(end_a, 1.0, sin(t1 * PI)))
+		_quad(centre + o0 * r_in, centre + o0 * r_out, centre + o1 * r_out, centre + o1 * r_in, c0, c0, c1, c1)
+	var mid_r: float = r - w * 0.5
+	# Middle arrowhead: points out, away from Bean.
+	var d := Vector2(cos(arc_angle), sin(arc_angle))
+	var am: float = float(cfg.get("arrow_m", 0.09)) + grow * 2.0
+	_tri(centre + d * (r + am * 0.9), centre + d * mid_r + Vector2(-d.y, d.x) * am * 0.8, centre + d * mid_r - Vector2(-d.y, d.x) * am * 0.8, col)
+
+
+## Quad a-b-c-d with a colour per corner (for fades).
+func _quad(a: Vector2, b: Vector2, c: Vector2, d: Vector2, ca: Color, cb: Color, cc: Color, cd: Color) -> void:
+	for pc in [[a, ca], [b, cb], [c, cc], [a, ca], [c, cc], [d, cd]]:
+		_im.surface_set_color(pc[1])
+		_im.surface_add_vertex(_v(pc[0]))
 
 
 func draw_run(r: RunSim) -> void:

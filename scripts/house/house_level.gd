@@ -27,6 +27,8 @@ var cat: CatNpc = null  ## Mochi (D-030); null when data has no hazards.cat
 var cat_immune_t: float = 0.0
 var cat_meow_t: float = 0.0
 var milk_nodes: Array[Node3D] = []  ## milk bottles still on the floor (D-030)
+var play: PlayHazards = null  ## playgroup kids with balls and the toy car (D-045); null in the house
+var play_immune_t: float = 0.0
 
 var stamina: float = 100.0
 var resting_t: float = 0.0
@@ -98,9 +100,8 @@ func _build_scene() -> void:
 	collision.add_rect(Rect2(mom.floor_pos() - Vector2(0.22, 0.22), Vector2(0.44, 0.44)))
 
 	var gi: Dictionary = data.get("golden_items", {})
-	for key in ["pacifier", "shoes"]:
-		if gi.has(key):
-			_spawn_item(key, gi[key])
+	for key in golden_keys(gi):
+		_spawn_item(key, gi[key])
 
 	var cat_cfg: Dictionary = (data.get("hazards", {}) as Dictionary).get("cat", {}) as Dictionary
 	if not cat_cfg.is_empty():
@@ -109,6 +110,13 @@ func _build_scene() -> void:
 		cat.floor_map = builder.floor_map
 		add_child(cat)
 		cat.setup(cat_cfg)
+	var hz: Dictionary = data.get("hazards", {}) as Dictionary
+	if hz.has("ball_kids") or hz.has("car"):
+		play = PlayHazards.new()
+		play.name = "PlayHazards"
+		play.floor_map = builder.floor_map
+		add_child(play)
+		play.setup(hz, collision)
 	_spawn_milk((data.get("pickups", {}) as Dictionary).get("milk", {}) as Dictionary)
 
 	hud = HouseHud.new()
@@ -119,12 +127,30 @@ func _build_lighting(l: Dictionary) -> void:
 	sun = HouseBuilder.build_lighting(self, l)
 
 
+## Golden items of the level in data order (every dictionary entry of golden_items; D-050).
+static func golden_keys(gi: Dictionary) -> Array[String]:
+	var keys: Array[String] = []
+	for k in gi.keys():
+		if gi[k] is Dictionary:
+			keys.append(str(k))
+	return keys
+
+
 func _spawn_item(key: String, it: Dictionary) -> void:
 	var root := Node3D.new()
 	root.name = "Gold_%s" % key
 	var m: Node3D = ModelFit.build({"path": str(it.get("model", "")), "max_extent_m": float(it.get("max_extent_m", 0.25))})
 	m.position.y = 0.12
 	root.add_child(m)
+	if it.has("gold_tint"):  # a model that is not golden itself (the playgroup's bucket, D-050)
+		var gold := StandardMaterial3D.new()
+		gold.albedo_color = Color(str(it["gold_tint"]))
+		gold.metallic = 0.25
+		gold.roughness = 0.35
+		gold.emission_enabled = true  # no reflections to light real metal here: a warm glow reads as gold
+		gold.emission = Color(str(it["gold_tint"])) * 0.35
+		for mi in m.find_children("*", "MeshInstance3D", true, false):
+			(mi as MeshInstance3D).material_override = gold
 	for mi in m.find_children("*", "MeshInstance3D", true, false):
 		(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	# A soft golden halo on the floor makes it findable without a real light (cheap on the web).
@@ -175,12 +201,18 @@ func _reset_run() -> void:
 	mom_reply_t = -1.0
 	cat_immune_t = 0.0
 	cat_meow_t = 0.0
+	play_immune_t = 0.0
 	aim = p + Vector2(cos(yaw), sin(yaw)) * float(input.cfg.get("aim_forward_m", 1.5))
 	camera.target_size = float(data["camera"].get("crawl_size_m", 4.2))
 	camera.snap(Vector3(p.x, 0.0, p.y))
 	_set_room(HouseConfig.room_at(p))
 	hud.set_phase(&"crawl")
-	hud.show_caption("Bean wants Mama! Crawl out of your room.", 3.2)
+	hud.show_caption(_caption("start", "Bean wants Mama! Crawl out of your room."), 3.2)
+
+
+## Level text from "captions" (D-044), else the house's.
+func _caption(key: String, fallback: String) -> String:
+	return str((data.get("captions", {}) as Dictionary).get(key, fallback))
 
 
 func _stam(key: String, default: float = 0.0) -> float:
@@ -262,10 +294,29 @@ func _mom_reply() -> void:
 	var tw: Variant = hint.get("toward", "mom")
 	var target: Vector2 = mom.floor_pos() if (tw is String or mom.turned) else HouseConfig.vec2(tw)
 	var from: Vector2 = crawl.pos if phase <= Phase.STAND else run.pos
+	if hint.has("route") and not mom.turned:
+		target = route_target(hint["route"] as Array, from, mom.floor_pos())
 	gizmo.show_hint(from, target, float(cm.get("arrow_sec", 2.4)), float(cm.get("arrow_len_m", 0.9)))
 	AudioDirector.play_parent_voice()
 	hud.show_caption(text, float(cm.get("reply_sec", 2.6)))
 	mom_replies += 1
+
+
+## D-046: a route is a polyline of world waypoints ending at Mama; the arrow points at the end of the
+## segment Bean is nearest to (so it leads round the hedges, never through them).
+static func route_target(route: Array, from: Vector2, mom_pos: Vector2) -> Vector2:
+	var pts: Array[Vector2] = []
+	for w in route:
+		pts.append(HouseConfig.vec2(w))
+	pts.append(mom_pos)
+	var best: int = 0
+	var best_d: float = INF
+	for i in range(pts.size() - 1):
+		var d: float = from.distance_to(Geometry2D.get_closest_point_to_segment(from, pts[i], pts[i + 1]))
+		if d < best_d - 0.01:
+			best_d = d
+			best = i
+	return pts[best + 1]
 
 
 # --- frame ----------------------------------------------------------------------------------------
@@ -334,6 +385,7 @@ func _sim_step(dt: float) -> void:
 		stamina = minf(_stam("max", 100.0), stamina + _stam("regen_per_sec", 5.0) * dt)
 	_check_items()
 	_check_cat(dt)
+	_check_play(dt)
 	_check_milk()
 
 
@@ -415,7 +467,7 @@ func _start_run() -> void:
 	_stride_queue.clear()
 	camera.target_size = float(data["camera"].get("run_size_m", 6.2))
 	hud.set_phase(&"run")
-	hud.show_caption("Now RUN to the living room!", 2.2)
+	hud.show_caption(_caption("run", "Now RUN to the living room!"), 2.2)
 	EventBus.stage_changed.emit(&"walk")
 
 
@@ -424,7 +476,11 @@ func _check_living_call(dt: float) -> void:
 	if not called:
 		var room_id: String = str(lc.get("room", "living"))
 		var r: Rect2 = HouseConfig.room_rect(HouseConfig.room(room_id))
-		if r.has_point(run.pos) and run.pos.y < r.end.y - float(lc.get("min_depth_m", 0.45)):
+		var inside: bool = r.has_point(run.pos) and run.pos.y < r.end.y - float(lc.get("min_depth_m", 0.45))
+		if lc.has("zone"):  # D-046: a world rect (the playground's last lane)
+			var z: Array = lc["zone"]
+			inside = Rect2(float(z[0]), float(z[1]), float(z[2]) - float(z[0]), float(z[3]) - float(z[1])).has_point(run.pos)
+		if inside:
 			called = true
 			call_t = 0.0
 			avatar.show_bubble("MAMAA!", 1.8)
@@ -538,6 +594,40 @@ func _check_cat(dt: float) -> void:
 	EventBus.cat_bumped.emit(GameState.cat_bumps)
 
 
+## Playgroup hazards (D-045): a ball, a ball-pushing kid or the toy car knocks Bean over.
+func _check_play(dt: float) -> void:
+	if play == null:
+		return
+	play.sim_step(dt)
+	play_immune_t = maxf(0.0, play_immune_t - dt)
+	if phase == Phase.GOAL or phase == Phase.STAND or play_immune_t > 0.0:
+		return
+	if (run.is_fallen() if phase == Phase.RUN else crawl.is_fallen()):
+		return
+	var hit: Dictionary = play.nearest(_bean_probes())
+	if hit.is_empty():
+		return
+	var h: PlayHazards.Hazard = hit["hazard"]
+	if float(hit["dist"]) > float(h.cfg.get("hit_radius_m", 0.06)) + _bean_radius():
+		return
+	var from: Vector2 = hit["from"]
+	var away: Vector2 = from - h.sim.closest_point(from)
+	if away.length() < 0.001:
+		away = Vector2(-h.sim.heading.y, h.sim.heading.x)
+	if phase == Phase.RUN:
+		run.knock_over(away)
+	else:
+		crawl.knock_over(away)
+	play_immune_t = float(h.cfg.get("immune_sec", 2.5))
+	play.bumped(h, from)
+	GameState.play_bumps += 1
+	EventBus.play_bumped.emit(h.kind, GameState.play_bumps)
+	_spend(float(h.cfg.get("stamina_cost", 10.0)))
+	AudioDirector.play(&"bonk", 1.25 if h.kind == &"ball" else 0.85, -2.0)
+	var what: String = "%s's ball" % h.name if h.kind == &"ball" else "%s's toy car" % h.name
+	hud.show_caption("%s bumped into Bean! Oof." % what, 1.8)
+
+
 ## Milk bottles (D-030): a touch drinks one for energy.
 func _check_milk() -> void:
 	if milk_nodes.is_empty() or phase == Phase.GOAL:
@@ -631,6 +721,8 @@ func _present(delta: float) -> void:
 		Vector4(float(cut.get("min_h", 0.32)), float(cut.get("radius_m", 0.85)), strip, 1.0))
 	if cat != null:
 		cat.present(delta)
+	if play != null:
+		play.present(delta)
 	for mn in milk_nodes:
 		mn.rotation.y += delta * 1.2
 	for key in items.keys():

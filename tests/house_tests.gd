@@ -33,15 +33,17 @@ func _initialize() -> void:
 	_test_layout_data()
 	_test_scoring()
 	_test_nursery()
+	_test_playground()
 	_flow_stage = -1  # the flow test starts on the first frame, once every autoload is ready
 
 
 ## Every _ok() of a full run. A script error inside a test aborts the rest of that block without a
 ## FAIL line, so the harness checks the count too. Update it when tests are added or removed.
-const EXPECTED_TESTS := 242 + 6 + 4 + 26 + 4 + 1 + 1  # + D-034 keybinds / pause settings / ui_kit_tests.gd, D-036 volume, D-038 team, D-039 hints
+const EXPECTED_TESTS := 242 + 6 + 4 + 26 + 4 + 1 + 1 + 3 + 1 + 7 + 2 + 9 + 1 + 1  # + D-034 keybinds / pause settings / ui_kit_tests.gd, D-036 volume, D-038 team, D-039 hints, D-041 credits / menu music, D-044 levels, D-050 achievements, D-051 aim arc, D-057 animated photo
 
 
 func _finish() -> void:
+	_test_achievements_d050()
 	var ran: int = _passed + _failures.size()
 	_ok(ran == EXPECTED_TESTS, "Harness: every test ran (a script error skips tests silently)", "ran %d, expected %d" % [ran, EXPECTED_TESTS])
 	print("\n=== HOUSE SUMMARY: %d passed, %d failed ===" % [_passed, _failures.size()])
@@ -75,6 +77,7 @@ func _process(delta: float) -> bool:
 		return false
 	if _flow_stage == -1:
 		_test_floor()  # needs nodes inside the tree (global transforms), so it runs on the first frame
+		_test_levels_walkable()
 		root.get_node("GameState").persistence_enabled = false  # rebinds save through GameState
 		load("res://tests/ui_kit_tests.gd").run(self)  # D-034: keybinds, key hints, theme
 		_start_flow_test()
@@ -95,6 +98,7 @@ func _process(delta: float) -> bool:
 			_flow_input_checks(level)
 			_flow_phase2_checks(level)
 			_flow_achievement_checks_early(level)
+			_flow_aim_arc_check(level)
 			# Jump to the hallway's last third: the baby must stand up and then run.
 			level.crawl.reset_pose(Vector2(3.7, 0.8), PI)
 			_flow_stage = 2
@@ -177,10 +181,11 @@ func _process(delta: float) -> bool:
 				_ok(is_title, "UI: B / ui_cancel on the results goes back to the title")
 				_ok(is_title and title.play_btn.has_focus(), "UI: the title focuses Play (Enter / A starts)")
 				var once: bool = true
-				for id in ["coming_mommy", "oh_shiny", "bed_time", "mama", "aw"]:
+				# The goal run starts from reset counters (no falls), so Zero Wobbles! comes too (D-052).
+				for id in ["coming_mommy", "oh_shiny", "bed_time", "mama", "aw", "steady_feet"]:
 					if int(_ach_emits.get(id, 0)) != 1:
 						once = false
-				_ok(once and _ach_emits.size() == 5, "Achievement: each of the 5 fires achievement_unlocked exactly once", str(_ach_emits))
+				_ok(once and _ach_emits.size() == 6, "Achievement: each of the 6 earned in the house flow fires achievement_unlocked exactly once", str(_ach_emits))
 				if not is_title:
 					_flow_stage = 0
 					_finish()
@@ -192,8 +197,8 @@ func _process(delta: float) -> bool:
 				var lit: int = 0
 				for r in panel.rows:
 					lit += 1 if bool(r.get_meta("unlocked")) else 0
-				_ok(panel.visible and panel.rows.size() == 5 and lit == 5, "Gallery: the title's Achievements button opens all 5, unlocked ones lit", "rows=%d lit=%d" % [panel.rows.size(), lit])
-				_ok(panel.header_text().contains("5 / 5"), "Gallery: header counts unlocked / total", panel.header_text())
+				_ok(panel.visible and panel.rows.size() == 10 and lit == 6, "Gallery: the title's Achievements button opens all 10, unlocked ones lit", "rows=%d lit=%d" % [panel.rows.size(), lit])
+				_ok(panel.header_text().contains("6 / 10"), "Gallery: header counts unlocked / total", panel.header_text())
 				_ok(panel.close_btn.has_focus(), "Gallery: Close is focused (gamepad ready)")
 				var cancel := InputEventAction.new()
 				cancel.action = &"ui_cancel"
@@ -217,8 +222,16 @@ func _process(delta: float) -> bool:
 				var cp: Node = title.credits_panel
 				var want: int = (HouseConfig.section("credits").get("lines", []) as Array).size()
 				_ok(cp.visible and cp.lines.size() == want and want >= 8, "Credits: every credits line from house.json is listed", "%d / %d" % [cp.lines.size(), want])
-				_ok(cp.close_btn.has_focus(), "Credits: Close is focused")
-				_ok(cp.hint_bar.entries.size() == 1 and title.achievements_panel.hint_bar.entries.size() == 1, "Credits / Achievements: one Close button, so only the close hint (D-039)")
+				_ok(cp.get_viewport().gui_get_focus_owner() == null and not cp.footer.visible, "Credits: no buttons, and the menu button behind lost the focus (D-042)")
+				_ok(root.get_node("AudioDirector").menu_music_playing(), "Music: the main menu plays its lullaby (D-041)")
+				_ok(cp.hint_bar.entries.size() == 2 and title.achievements_panel.hint_bar.entries.size() == 1, "Achievements: only the close hint (D-039); Credits: scroll + close (D-041)")
+				_ok(not cp.title_stamp.visible and cp.photo_frames.size() == 2 and cp.asset_scroll != null, "Credits: logo header, two photo frames and asset scroll box (D-041 / D-043)")
+				var anim: Array = cp._anims
+				var r0: Rect2 = (anim[0]["atlas"] as AtlasTexture).region if anim.size() == 1 else Rect2()
+				cp._process(0.25)
+				_ok(anim.size() == 1 and (anim[0]["atlas"] as AtlasTexture).region != r0, "Credits: the top photo plays its GIF frames, the bottom one stays a still (D-057)")
+				var lines_cfg: Array = HouseConfig.section("credits").get("lines", []) as Array
+				_ok(lines_cfg.all(func(e: Variant) -> bool: return str((e as Dictionary).get("role", "")) != "Game"), "Credits: no 'Game' line, the logo + made-with subtitle replace it (D-041)")
 				var team: Array = HouseConfig.section("credits").get("team", []) as Array
 				_ok(cp.team_rows.size() == team.size() and team.size() == 2 and str(cp.team_rows[0].text) == str(team[0]["name"]), "Credits: the Kelompok section lists every member (NRP + name)")
 				cp._unhandled_input(_action(&"ui_cancel"))
@@ -243,7 +256,7 @@ func _process(delta: float) -> bool:
 				_ok(title.credits_panel.visible, "Pad: A on Credits opens it")
 			if _flow_frames == 31:
 				var title: Node = _main._current_screen
-				_ok(title.credits_panel.close_btn.has_focus(), "Pad: the opened panel has the focus")
+				_ok(title.credits_panel.visible and not title.credits_btn.has_focus(), "Pad: the opened Credits card holds the input (focus released, D-042)")
 				_pad_tap(JOY_BUTTON_B)
 				_ok(not title.credits_panel.visible, "Pad: B closes the panel")
 			if _flow_frames == 34:
@@ -271,6 +284,8 @@ func _process(delta: float) -> bool:
 				_restarts = 0
 				root.get_node("EventBus").restart_requested.connect(func() -> void: _restarts += 1)
 				title.play_btn.pressed.emit()
+				_ok(title.level_panel.visible and title.level_panel.level_buttons[0].name == "Level_house", "Levels: Play opens the level picker, the house first (D-044)")
+				title.level_panel.choose("house")
 			if _flow_frames == 43:
 				var title: Node = _main._current_screen
 				var still_title: bool = _main._world == null and title != null and str(title.get_script().resource_path).ends_with("title.gd")
@@ -581,6 +596,94 @@ static func _exact_lowest(n: Node) -> float:
 						y += (mats[bones[vi * per + j]] * verts[vi]).y * w
 				lo = minf(lo, y)
 	return lo
+
+
+## D-044 / D-045: the playgroup level loads over house.json, has its own current floor bake, and its
+## hazards roam (never stuck, never outside their room) and are hit-tested like Mochi.
+func _test_playground() -> void:
+	HouseConfig.set_level("playground")
+	var d: Dictionary = HouseConfig.data()
+	var ids: Array = []
+	for r in d.get("rooms", []):
+		ids.append(str(r["id"]))
+	_ok(ids == ["playroom", "hall", "yard"] and str(d["mom"]["room"]) == "yard" and not (d["hazards"] as Dictionary).has("cat"), "Levels: the playground replaces rooms, Mama and hazards (no Mochi)", str(ids))
+	var bake: FloorBake = FloorBake.get_bake()
+	_ok(bake != null and FloorBake.path().ends_with("floor_bake_playground.res") and bake.layout_hash == FloorBake.layout_hash_of(d),
+		"Floor: the playground bake matches its level file (else run tools/bake_floor.gd)")
+	var start: Vector2 = HouseConfig.vec2(d["start"]["pos"])
+	_ok(HouseConfig.room_at(start) == "playroom", "Levels: Bean starts in the playroom")
+	var coll := FloorCollision.new()
+	var ph := PlayHazards.new()
+	ph.setup(d["hazards"], coll, false)
+	var kinds: Array = []
+	for h in ph.hazards:
+		kinds.append(h.kind)
+	_ok(kinds.count(&"ball") == 4 and kinds.count(&"car") == 1, "Play hazards: four ball kids and one toy car", str(kinds))
+	var inside: bool = true
+	var min_odo: float = INF
+	for i in range(60 * 120):
+		ph.sim_step(1.0 / 120.0)
+		for h in ph.hazards:
+			var rr: Rect2 = PlayHazards.roam_rect(h.cfg)
+			inside = inside and rr.has_point(h.sim.pos)
+	for h in ph.hazards:
+		min_odo = minf(min_odo, h.sim.odometer)
+	_ok(inside and min_odo > 15.0, "Play hazards: a minute of random roaming stays in each room / area and never gets stuck", "min metres %.1f" % min_odo)
+	var car: PlayHazards.Hazard = ph.hazards[ph.hazards.size() - 1]
+	var probe: Vector2 = car.sim.pos + Vector2(-car.sim.heading.y, car.sim.heading.x) * 0.2
+	var hit: Dictionary = ph.nearest([probe])
+	_ok(hit["hazard"] == car and float(hit["dist"]) < 0.0, "Play hazards: a point beside the car is inside it (hit)")
+	ph.free()
+	HouseConfig.set_level(HouseConfig.DEFAULT_LEVEL)
+	_ok(HouseConfig.room("baby_room").size() > 0 and str(HouseConfig.data()["mom"]["room"]) == "living", "Levels: switching back restores the house")
+
+
+## D-049: in every level Bean's body fits along some path from the start to Mama, with every collider
+## the game builds (walls, props, the floor bake's raised geometry, Mama). A prop across a door (the
+## playground fence once was) fails this. Breadth-first search on a 10 cm grid.
+func _test_levels_walkable() -> void:
+	for l in HouseConfig.levels():
+		var id: String = str((l as Dictionary).get("id", ""))
+		HouseConfig.set_level(id)
+		var d: Dictionary = HouseConfig.data()
+		var b := HouseBuilder.new()
+		root.add_child(b)
+		var coll: FloorCollision = b.build(d)
+		var mc: Dictionary = d["mom"]
+		var mom_p: Vector2 = HouseConfig.room_point(HouseConfig.room(str(mc["room"])), mc["pos"])
+		var start: Vector2 = HouseConfig.vec2(d["start"]["pos"])
+		var r: float = maxf(float(d["crawl"].get("body_radius", 0.13)), float(d["run"].get("body_radius", 0.17)))
+		var reach: float = float(d["goal"].get("radius_m", 0.75))
+		var found: bool = _walk_search(coll, start, mom_p, r, reach)
+		_ok(found, "Levels: %s - Bean can get from the start to Mama (no prop blocks a door or a lane)" % id)
+		b.free()
+	HouseConfig.set_level(HouseConfig.DEFAULT_LEVEL)
+
+
+func _walk_search(coll: FloorCollision, start: Vector2, goal: Vector2, r: float, reach: float) -> bool:
+	var cell: float = 0.1
+	var bounds := Rect2()
+	for rm in HouseConfig.data().get("rooms", []):
+		var rr: Rect2 = HouseConfig.room_rect(rm as Dictionary)
+		bounds = rr if bounds.size == Vector2.ZERO else bounds.merge(rr)
+	var w: int = int(ceil(bounds.size.x / cell))
+	var h: int = int(ceil(bounds.size.y / cell))
+	var seen := PackedByteArray()
+	seen.resize(w * h)
+	var queue: Array[Vector2i] = [Vector2i(int((start.x - bounds.position.x) / cell), int((start.y - bounds.position.y) / cell))]
+	while not queue.is_empty():
+		var c: Vector2i = queue.pop_back()
+		if c.x < 0 or c.y < 0 or c.x >= w or c.y >= h or seen[c.y * w + c.x] == 1:
+			continue
+		seen[c.y * w + c.x] = 1
+		var p: Vector2 = bounds.position + (Vector2(c) + Vector2(0.5, 0.5)) * cell
+		if p.distance_to(goal) < reach:
+			return true
+		if coll.blocked(p, r) and p.distance_to(start) > cell * 2.0:
+			continue
+		for n in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			queue.append(c + n)
+	return false
 
 
 func _test_floor() -> void:
@@ -1001,16 +1104,12 @@ func _flow_input_checks(level: Node) -> void:
 	_ok(level.gizmo._labels[2].text == "LT", "Prompts: balance gizmo labels switch to gamepad names", level.gizmo._labels[2].text)
 	dev.set_gamepad_active(false)
 	_ok(level.gizmo._labels[2].text == "A", "Prompts: balance gizmo labels switch back to keys")
-	var pads: int = dev.pad_count
-	dev.pad_count = 0
-	level.hud.refresh_device()
-	_ok(not level.hud._pad_badge.visible, "HUD: no controller badge without a controller")
-	dev.pad_count = 1
-	dev.set_gamepad_active(true)
-	_ok(level.hud._pad_badge.visible and level.hud._pad_badge.active, "HUD: controller badge shows (lit) when a controller is connected and used")
-	dev.set_gamepad_active(false)
-	dev.pad_count = pads
-	level.hud.refresh_device()
+	var card: Control = level.hud.find_child("ControlCard", true, false)
+	var vp: Vector2 = Vector2(level.get_viewport().get_visible_rect().size)
+	var r: Rect2 = card.get_global_rect()
+	_ok(r.end.x > vp.x - 40.0 and r.end.y > vp.y - 40.0 and r.size.x < vp.x * 0.5, "HUD: the control card sits in the bottom-right corner (D-054)", str(r))
+	var rule: Rect2 = (level.hud.find_child("RulePanel", true, false) as Control).get_global_rect()
+	_ok(level.hud.find_children("*", "GamepadBadge", true, false).is_empty() and rule.position.x < 40.0 and rule.position.y < 140.0, "HUD: no controller badge; the rule text sits top-left under the energy bar (D-054 / D-055)", str(rule))
 	# Aim: a held stick aims that way, releasing it puts the aim straight ahead of Bean.
 	var to_floor: Callable = level.camera.screen_dir_to_floor
 	level.input.feed({"sticks": [Vector2.ZERO, Vector2(0.0, -1.0)], "triggers": {}, "keys": Vector2.ZERO})
@@ -1419,7 +1518,7 @@ func _flow_phase2_checks(level: Node) -> void:
 
 # --- D-031: achievements, toast, gallery -------------------------------------------------------------
 
-const ACH_IDS: Array[String] = ["coming_mommy", "oh_shiny", "bed_time", "mama", "aw"]
+const ACH_IDS: Array[String] = ["coming_mommy", "aw", "pickup", "beep_beep", "mama", "bed_time", "oh_shiny", "steady_feet", "superstar", "genius"]
 
 
 func _test_achievement_data_and_icons() -> void:
@@ -1436,11 +1535,11 @@ func _test_achievement_data_and_icons() -> void:
 					ascii = false
 		if not AchievementIcon.FILLS.has(str(a.get("icon", ""))):
 			kinds_ok = false
-	_ok(ids == ACH_IDS, "Achievement: the 5 achievements are defined in order", str(ids))
+	_ok(ids == ACH_IDS, "Achievement: the 10 achievements are defined in the human's order (D-052)", str(ids))
 	var titles: Array[String] = []
 	for a in defs:
 		titles.append(str(a["title"]))
-	_ok(titles == ["I'm Coming Mommy!", "Oh Shiny!", "Who Wants A Bed Time?", "Ma..ma!", "Aw!"], "Achievement: titles match the plan", str(titles))
+	_ok(titles == ["I'm Coming Mommy!", "Aw!", "Did you have fun today?", "Baby driver on the loose!", "Ma..ma!", "Who Wants A Bed Time?", "Oh Shiny!", "Zero Wobbles!", "Superstar Baby!", "Baby Genius!"], "Achievement: titles match the plan", str(titles))
 	_ok(ascii, "Achievement: titles and descriptions are ASCII (no missing glyphs on the web)")
 	_ok(kinds_ok, "Achievement: every badge is a drawn icon kind")
 	var cres: PackedVector2Array = AchievementIcon._crescent(Vector2.ZERO, 20.0, Vector2(9.0, -4.0), 17.0)
@@ -1450,6 +1549,60 @@ func _test_achievement_data_and_icons() -> void:
 		if p.distance_to(Vector2(9.0, -4.0)) < 17.0 - 0.01:
 			inside_inner = true
 	_ok(not inside_inner, "Icons: the crescent never covers the bitten-out disc")
+
+
+## D-051: the crawl half circle turns to face the aim (here: straight to Bean's right, then left).
+func _flow_aim_arc_check(level: Node) -> void:
+	var g: Node = level.gizmo
+	var c: CrawlSim = level.crawl
+	var centre: Vector2 = (c.pos + c.chest_point()) * 0.5
+	var right := Vector2(-c.forward().y, c.forward().x)
+	g.arc_angle = NAN
+	g.draw_crawl(c, centre + right * 1.5)
+	var ok1: bool = absf(angle_difference(g.arc_angle, right.angle())) < 0.01
+	for i in range(120):
+		g.draw_crawl(c, centre - right * 1.5)
+	var ok2: bool = absf(angle_difference(g.arc_angle, (-right).angle())) < 0.05
+	_ok(ok1 and ok2, "Aim arc: the half circle under crawling Bean faces the aim and follows it (D-051)", "%.2f %.2f" % [g.arc_angle, (-right).angle()])
+
+
+## D-052: the playgroup badges, Oh Shiny! for any level, Superstar Baby! for 3 stars everywhere and
+## Baby Genius! once every other badge is unlocked.
+func _test_achievements_d050() -> void:
+	var gs: Node = root.get_node("GameState")
+	var bus: Node = root.get_node("EventBus")
+	var saved: Dictionary = gs.achievements.duplicate()
+	var stars_saved: Dictionary = gs.level_stars.duplicate()
+	gs.achievements.clear()
+	HouseConfig.set_level("playground")
+	var gi: Dictionary = HouseConfig.section("golden_items")
+	var keys: Array = (load("res://scripts/house/house_level.gd") as GDScript).golden_keys(gi)  # untyped: the class needs autoloads
+	_ok(keys == ["pacifier", "shoes", "bucket"], "Treasures: the playgroup has three golden items", str(keys))
+	bus.treasure_found.emit("shoes", 2, 3)
+	_ok(not gs.is_unlocked("oh_shiny"), "Achievement: two of the playgroup's three treasures are not enough for Oh Shiny!")
+	bus.treasure_found.emit("bucket", 3, 3)
+	_ok(gs.is_unlocked("oh_shiny"), "Achievement: every playgroup treasure also unlocks Oh Shiny!")
+	bus.play_bumped.emit(&"ball", 1)
+	_ok(not gs.is_unlocked("beep_beep"), "Achievement: a ball bump is not Baby driver on the loose!")
+	bus.play_bumped.emit(&"car", 2)
+	_ok(gs.is_unlocked("beep_beep"), "Achievement: the toy car's bump unlocks Baby driver on the loose!")
+	gs.falls = 2
+	gs.level_stars = {"house": 3, "playground": 2}
+	gs._on_goal_reached()
+	_ok(gs.is_unlocked("pickup") and gs.is_unlocked("mama") and not gs.is_unlocked("steady_feet") and not gs.is_unlocked("superstar"), "Achievement: finishing the playgroup unlocks Did you have fun today? (2 falls / 2 stars earn nothing else)")
+	gs.level_stars["playground"] = 3
+	gs._on_goal_reached()
+	_ok(gs.is_unlocked("superstar") and not gs.is_unlocked("genius"), "Achievement: 3 stars in every level unlocks Superstar Baby!")
+	for id in ["coming_mommy", "aw", "bed_time"]:
+		gs.unlock(id)
+	_ok(not gs.is_unlocked("genius"), "Achievement: Baby Genius! waits while one badge (Zero Wobbles!) is missing")
+	gs.falls = 0
+	gs._on_goal_reached()
+	_ok(gs.is_unlocked("steady_feet") and gs.is_unlocked("genius"), "Achievement: the last other badge unlocks Baby Genius!")
+	HouseConfig.set_level(HouseConfig.DEFAULT_LEVEL)
+	gs.achievements = saved
+	gs.level_stars = stars_saved
+	gs.play_bumps = 0
 
 
 func _flow_achievement_checks_early(level: Node) -> void:
