@@ -238,7 +238,7 @@
             8.0,
             0.9
           ],
-          "rot": 90,
+          "rot": 0,
           "max_extent_m": 2.6,
           "collide": false
         },

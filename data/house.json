@@ -411,8 +411,8 @@
         {
           "model": "res://assets/models/kenney_furniture/rugRectangle.glb",
           "pos": [7.4, 0.8],
-          "rot": 90,
-          "max_extent_m": 2.6,
+          "rot": 0,
+          "max_extent_m": 2.4,
           "collide": false
         },
         {
