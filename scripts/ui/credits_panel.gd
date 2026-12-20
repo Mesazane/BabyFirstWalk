@@ -10,6 +10,7 @@ extends ModalPanel
 var lines: Array[Control] = []
 var team_rows: Array[Control] = []
 var photo_frames: Array[PanelContainer] = []
+var _anims: Array[Dictionary] = []  ## animated photos: atlas, frames, cols, cell, fps, t (D-057)
 var asset_scroll: ScrollContainer
 var cfg: Dictionary = {}
 
@@ -42,38 +43,69 @@ func _build() -> void:
 	_build_assets(right)
 
 
-## Two photo frames stacked (D-043), one per path in cfg "photos"; a drawn placeholder while a file is missing.
+## Two photo frames stacked (D-043), one per entry of cfg "photos" (top first): a path, or (D-057)
+## {"path", "frames", "columns", "fps"} for an animated photo stored as a frame sheet (a GIF split into
+## a grid, played in a loop). Each frame is photo_width_px wide and as tall as its photo's aspect, so
+## nothing is cropped; a drawn placeholder stands in while a file is missing.
 func _build_photos() -> Control:
 	var col := VBoxContainer.new()
 	col.name = "Photos"
 	col.alignment = BoxContainer.ALIGNMENT_CENTER
 	col.add_theme_constant_override("separation", 18)
-	for path in (cfg.get("photos", ["", ""]) as Array):
-		var f := _photo_frame(str(path))
+	for e in (cfg.get("photos", ["", ""]) as Array):
+		var spec: Dictionary = e if e is Dictionary else {"path": str(e)}
+		var f := _photo_frame(spec)
 		f.name = "Photo%d" % (photo_frames.size() + 1)
+		f.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		col.add_child(f)
 		photo_frames.append(f)
 	return col
 
 
-func _photo_frame(path: String) -> PanelContainer:
-	var sz: Array = cfg.get("photo_size_px", [190, 210]) as Array
+func _photo_frame(spec: Dictionary) -> PanelContainer:
+	var w: float = float(cfg.get("photo_width_px", 250))
 	var frame := PanelContainer.new()
-	frame.custom_minimum_size = Vector2(float(sz[0]), float(sz[1]))
-	frame.add_theme_stylebox_override("panel", UiKit.box(UiKit.WELL, UiKit.R_BUTTON, UiKit.INK_BUTTON, UiKit.SHADOW_BUTTON))
-	if path != "" and ResourceLoader.exists(path):
-		var tex := TextureRect.new()
-		tex.texture = load(path) as Texture2D
-		tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-		tex.clip_contents = true
-		frame.add_child(tex)
-	else:
+	var border: float = float(cfg.get("photo_border_px", 6))  # thin paper rim round the photo (D-057)
+	frame.add_theme_stylebox_override("panel", UiKit.box(UiKit.WELL, UiKit.R_BUTTON, UiKit.INK_BUTTON, UiKit.SHADOW_BUTTON, Vector2(border, border)))
+	var path: String = str(spec.get("path", ""))
+	if path == "" or not ResourceLoader.exists(path):
 		var ph := make_label(str(cfg.get("photo_placeholder", "Photo")), 16, UiKit.MUTED)
 		ph.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		ph.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		ph.custom_minimum_size = Vector2(w, w * 0.75)
 		frame.add_child(ph)
+		return frame
+	var sheet := load(path) as Texture2D
+	var frames: int = maxi(1, int(spec.get("frames", 1)))
+	var cols: int = maxi(1, int(spec.get("columns", frames)))
+	var rows: int = int(ceil(float(frames) / float(cols)))
+	var cell := Vector2(sheet.get_width() / float(cols), sheet.get_height() / float(rows))
+	var tex := TextureRect.new()
+	tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	tex.stretch_mode = TextureRect.STRETCH_SCALE
+	tex.custom_minimum_size = Vector2(w, w * cell.y / cell.x)
+	if frames == 1:
+		tex.texture = sheet
+	else:
+		var atlas := AtlasTexture.new()
+		atlas.atlas = sheet
+		atlas.region = Rect2(Vector2.ZERO, cell)
+		tex.texture = atlas
+		_anims.append({"atlas": atlas, "frames": frames, "cols": cols, "cell": cell, "fps": float(spec.get("fps", 12.0)), "t": 0.0})
+	frame.add_child(tex)
 	return frame
+
+
+## Animated photos (D-057): step every frame sheet while the card is open.
+func _process(delta: float) -> void:
+	if not visible:
+		return
+	for a in _anims:
+		a["t"] = float(a["t"]) + delta
+		var i: int = int(float(a["t"]) * float(a["fps"])) % int(a["frames"])
+		var cols: int = a["cols"]
+		var cell: Vector2 = a["cell"]
+		(a["atlas"] as AtlasTexture).region = Rect2(Vector2(float(i % cols) * cell.x, float(i / cols) * cell.y), cell)
 
 
 ## Top row: the game logo with a small "made with" line under it, the course lines beside it.

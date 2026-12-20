@@ -39,7 +39,7 @@ func _initialize() -> void:
 
 ## Every _ok() of a full run. A script error inside a test aborts the rest of that block without a
 ## FAIL line, so the harness checks the count too. Update it when tests are added or removed.
-const EXPECTED_TESTS := 242 + 6 + 4 + 26 + 4 + 1 + 1 + 3 + 1 + 7 + 2 + 9 + 1  # + D-034 keybinds / pause settings / ui_kit_tests.gd, D-036 volume, D-038 team, D-039 hints, D-041 credits / menu music, D-044 levels, D-050 achievements, D-051 aim arc
+const EXPECTED_TESTS := 242 + 6 + 4 + 26 + 4 + 1 + 1 + 3 + 1 + 7 + 2 + 9 + 1 + 1  # + D-034 keybinds / pause settings / ui_kit_tests.gd, D-036 volume, D-038 team, D-039 hints, D-041 credits / menu music, D-044 levels, D-050 achievements, D-051 aim arc, D-057 animated photo
 
 
 func _finish() -> void:
@@ -226,6 +226,10 @@ func _process(delta: float) -> bool:
 				_ok(root.get_node("AudioDirector").menu_music_playing(), "Music: the main menu plays its lullaby (D-041)")
 				_ok(cp.hint_bar.entries.size() == 2 and title.achievements_panel.hint_bar.entries.size() == 1, "Achievements: only the close hint (D-039); Credits: scroll + close (D-041)")
 				_ok(not cp.title_stamp.visible and cp.photo_frames.size() == 2 and cp.asset_scroll != null, "Credits: logo header, two photo frames and asset scroll box (D-041 / D-043)")
+				var anim: Array = cp._anims
+				var r0: Rect2 = (anim[0]["atlas"] as AtlasTexture).region if anim.size() == 1 else Rect2()
+				cp._process(0.25)
+				_ok(anim.size() == 1 and (anim[0]["atlas"] as AtlasTexture).region != r0, "Credits: the top photo plays its GIF frames, the bottom one stays a still (D-057)")
 				var lines_cfg: Array = HouseConfig.section("credits").get("lines", []) as Array
 				_ok(lines_cfg.all(func(e: Variant) -> bool: return str((e as Dictionary).get("role", "")) != "Game"), "Credits: no 'Game' line, the logo + made-with subtitle replace it (D-041)")
 				var team: Array = HouseConfig.section("credits").get("team", []) as Array
