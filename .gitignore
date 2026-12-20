@@ -44,3 +44,8 @@ Thumbs.db
 *.swp
 .vscode/
 .idea/
+
+# Store-page art and its capture script (kept locally, not in the repository)
+/promo/
+/tests/promo_capture.gd
+/tests/promo_capture.gd.uid
