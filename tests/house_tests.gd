@@ -1023,12 +1023,10 @@ func _test_run_bonk() -> void:
 func _test_scoring() -> void:
 	var gs: GDScript = load("res://scripts/core/game_state.gd")
 	var sc: Dictionary = HouseConfig.section("scoring")
-	var max_m: int = int(sc["max_mishaps"])
-	var max_t: float = float(sc["max_time_sec"])
-	_ok(gs.compute_stars(0, 0, max_t - 1.0, sc) == 3, "Scoring: clean and quick = 3 stars")
-	_ok(gs.compute_stars(max_m, 1, max_t - 1.0, sc) == 2, "Scoring: too many mishaps = 2 stars")
-	_ok(gs.compute_stars(0, 0, max_t + 1.0, sc) == 2, "Scoring: too slow = 2 stars")
-	_ok(gs.compute_stars(max_m + 5, 0, max_t * 3.0, sc) == 1, "Scoring: reaching Mama is always 1 star")
+	_ok(gs.compute_stars(6, 0, 9999.0, sc, 2) == 3, "Scoring: house - both items and <= 6 mishaps = 3 stars (time does not matter)")
+	_ok(gs.compute_stars(5, 2, 10.0, sc, 2) == 2, "Scoring: house - 7 mishaps with both items = 2 stars")
+	_ok(gs.compute_stars(0, 0, 10.0, sc, 0) == 1, "Scoring: house - no golden item = 1 star")
+	_ok(gs.compute_stars(9, 0, 10.0, sc, 2) == 1, "Scoring: house - more than 8 mishaps = 1 star")
 
 
 ## Bean's room (D-028): every nursery kit and wall shape builds real geometry, Bean starts on the play
@@ -1402,16 +1400,15 @@ func _test_knock_over() -> void:
 
 func _test_scoring_golden_bonus() -> void:
 	var sc: Dictionary = HouseConfig.section("scoring")
-	var limit: float = float(sc["max_time_sec"])
-	var bonus: float = float(sc.get("golden_time_bonus_sec", 0.0))
-	_ok(bonus > 0.0, "Scoring: golden items extend the 3-star time")
 	var gs: GDScript = load("res://scripts/core/game_state.gd")
-	_ok(gs.compute_stars(0, 0, limit + bonus * 0.5, sc, 0) == 2, "Scoring: a little over the time without treasures = 2 stars")
-	_ok(gs.compute_stars(0, 0, limit + bonus * 0.5, sc, 1) == 3, "Scoring: the same time with one golden item = 3 stars")
-	_ok(gs.compute_stars(0, 0, limit + bonus * 1.5, sc, 2) == 3, "Scoring: two golden items give two time bonuses")
-	var mm: int = int(sc["max_mishaps"])
-	_ok(gs.compute_stars(mm + 1, 0, 1.0, sc, 1) == (3 if int(sc.get("golden_mishap_bonus", 0)) >= 1 else 2), "Scoring: golden items add mishap tolerance")
-	_ok(gs.compute_stars(mm + 1, 0, 1.0, sc, 0) == 2, "Scoring: without treasures the mishap limit is unchanged")
+	_ok(gs.compute_stars(0, 0, 10.0, sc, 1) == 2, "Scoring: house - one golden item = 2 stars")
+	_ok(gs.compute_stars(8, 0, 9999.0, sc, 1) == 2, "Scoring: house - 8 mishaps with one item is still 2 stars")
+	var lv: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://data/levels/playground.json"))
+	var psc: Dictionary = (lv as Dictionary).get("scoring", {}) as Dictionary
+	_ok(gs.compute_stars(10, 0, 299.0, psc, 2) == 3, "Scoring: playgroup - 10 mishaps, both items, under 300 s = 3 stars")
+	_ok(gs.compute_stars(10, 0, 301.0, psc, 3) == 2, "Scoring: playgroup - over 300 s = 2 stars")
+	_ok(gs.compute_stars(10, 0, 100.0, psc, 1) == 2, "Scoring: playgroup - one item = 2 stars")
+	_ok(gs.compute_stars(11, 0, 100.0, psc, 3) == 1, "Scoring: playgroup - more than 10 mishaps = 1 star")
 	var st: Dictionary = HouseConfig.section("stamina")
 	_ok(is_equal_approx(float(st["exhausted_refill"]), 65.0) and is_equal_approx(float(st["exhausted_rest"]), 2.0), "Balance: exhausted rest 2.0 s refills to 65")
 

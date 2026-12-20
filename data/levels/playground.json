@@ -5,6 +5,12 @@
     "run": "Run through the playground to Mama at the gate!"
   },
   "floor_bake": "res://data/floor_bake_playground.res",
+  "scoring": {
+    "_note": "Same tiers as house.json scoring, looser for the longer playground: 3 stars also needs time < max_time_sec.",
+    "two_star": {"max_mishaps": 10, "min_treasures": 1},
+    "three_star": {"max_mishaps": 10, "min_treasures": 2, "max_time_sec": 300},
+    "min_valid_best_time_sec": 3.0
+  },
   "start": {
     "pos": [
       9.9,

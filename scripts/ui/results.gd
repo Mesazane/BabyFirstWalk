@@ -72,12 +72,13 @@ func populate(stars: int) -> void:
 	var t_val: float = GameState.elapsed_time_sec
 	var mins: int = int(t_val) / 60
 	var secs: float = fmod(t_val, 60.0)
-	stats_label.text = "Time %d:%04.1f  ·  Falls %d  ·  Bonks %d  ·  Golden treasures %d/2" % [
+	stats_label.text = "Time %d:%04.1f  ·  Falls %d  ·  Bonks %d  ·  Golden treasures %d/%d" % [
 		mins,
 		secs,
 		GameState.falls,
 		GameState.bonks,
 		GameState.treasures,
+		HouseLevel.golden_keys(HouseConfig.section("golden_items")).size(),
 	]
 
 

@@ -129,8 +129,7 @@ func _draw_turn() -> void:
 	draw_circle(gp, 46.0 + pulse * 8.0, Color(GOLD, 0.25 + pulse * 0.15))
 	draw_circle(gp, 34.0, Color(GOLD, 0.45))
 	_pacifier(gp + Vector2(0, -2 + sin(t * 4.0) * 3.0), 22.0)
-	var bonus: int = int(HouseConfig.section("scoring").get("golden_time_bonus_sec", 20))
-	_text(Vector2(gp.x, gp.y + 80), "+%d s on the clock, -1 mishap" % bonus, 18, BROWN)
+	_text(Vector2(gp.x, gp.y + 80), "find them for more stars", 18, BROWN)
 
 
 func _draw_run() -> void:
