@@ -100,9 +100,8 @@ func _build_scene() -> void:
 	collision.add_rect(Rect2(mom.floor_pos() - Vector2(0.22, 0.22), Vector2(0.44, 0.44)))
 
 	var gi: Dictionary = data.get("golden_items", {})
-	for key in ["pacifier", "shoes"]:
-		if gi.has(key):
-			_spawn_item(key, gi[key])
+	for key in golden_keys(gi):
+		_spawn_item(key, gi[key])
 
 	var cat_cfg: Dictionary = (data.get("hazards", {}) as Dictionary).get("cat", {}) as Dictionary
 	if not cat_cfg.is_empty():
@@ -128,12 +127,30 @@ func _build_lighting(l: Dictionary) -> void:
 	sun = HouseBuilder.build_lighting(self, l)
 
 
+## Golden items of the level in data order (every dictionary entry of golden_items; D-050).
+static func golden_keys(gi: Dictionary) -> Array[String]:
+	var keys: Array[String] = []
+	for k in gi.keys():
+		if gi[k] is Dictionary:
+			keys.append(str(k))
+	return keys
+
+
 func _spawn_item(key: String, it: Dictionary) -> void:
 	var root := Node3D.new()
 	root.name = "Gold_%s" % key
 	var m: Node3D = ModelFit.build({"path": str(it.get("model", "")), "max_extent_m": float(it.get("max_extent_m", 0.25))})
 	m.position.y = 0.12
 	root.add_child(m)
+	if it.has("gold_tint"):  # a model that is not golden itself (the playgroup's bucket, D-050)
+		var gold := StandardMaterial3D.new()
+		gold.albedo_color = Color(str(it["gold_tint"]))
+		gold.metallic = 0.25
+		gold.roughness = 0.35
+		gold.emission_enabled = true  # no reflections to light real metal here: a warm glow reads as gold
+		gold.emission = Color(str(it["gold_tint"])) * 0.35
+		for mi in m.find_children("*", "MeshInstance3D", true, false):
+			(mi as MeshInstance3D).material_override = gold
 	for mi in m.find_children("*", "MeshInstance3D", true, false):
 		(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	# A soft golden halo on the floor makes it findable without a real light (cheap on the web).

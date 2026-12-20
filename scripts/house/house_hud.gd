@@ -73,7 +73,7 @@ func _ready() -> void:
 	var iv := VBoxContainer.new()
 	items_panel.add_child(iv)
 	iv.add_child(UiKit.display_label("Golden treasures", 18))
-	for key in ["pacifier", "shoes"]:
+	for key in HouseLevel.golden_keys(HouseConfig.section("golden_items")):  # every treasure of the level (D-050)
 		var l := _make_label("?  ???", 16)
 		l.modulate = Color(1, 1, 1, 0.55)
 		iv.add_child(l)
