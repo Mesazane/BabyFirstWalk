@@ -641,7 +641,7 @@
   },
   "levels": [
     {"_note": "D-044. Play opens a level picker. A level with a file replaces whole sections of this file while it is played (data/levels/*.json); the house has none. Each level has its own floor bake (tools/bake_floor.gd bakes all).", "id": "house", "name": "Bean's House", "desc": "Crawl out of the nursery and run to Mama in the living room."},
-    {"id": "playground", "name": "Playgroup", "desc": "Dodge the ball-pushing kids and the toy car on the way to Mama at the playground.", "file": "res://data/levels/playground.json"}
+    {"id": "playground", "name": "Playgroup", "desc": "Dodge the ball-pushing kids and the toy car on the way to Mama at the playground.", "file": "res://data/levels/playground.json", "requires": "house"}
   ],
   "main_menu": {"_note": "Main menu backdrop (D-032): one room built live, Bean crawling between wander points (room-local metres). view_shift = how far right of centre the room sits, as a fraction of the camera size. music = the menu lullaby (D-041, tools/generate_audio.py), music_db its volume (the file is mixed louder than the game layers), music_fade_sec the crossfade to and from the game music.", "room": "baby_room", "extra_walls": ["N"], "camera_size_m": 5.0, "view_shift": 0.3, "bg_color": "#F3E2CF", "wander_points": [[1.7, 2.5], [1.1, 2.1], [2.2, 1.9], [2.3, 2.8], [1.4, 2.9]], "wander_reach_m": 0.3, "gait_lift_sec": 0.24, "gait_rest_sec": 0.14, "logo_words": ["Baby", "First", "Step"], "music": "res://assets/audio/music_menu.wav", "music_db": -14.0, "music_fade_sec": 1.0, "subtitle": "Crawl out of your room, stand up, and run to Mama!"},
   "tutorial": {

@@ -39,7 +39,7 @@ func _initialize() -> void:
 
 ## Every _ok() of a full run. A script error inside a test aborts the rest of that block without a
 ## FAIL line, so the harness checks the count too. Update it when tests are added or removed.
-const EXPECTED_TESTS := 242 + 6 + 4 + 26 + 4 + 1 + 1 + 3 + 1 + 7 + 2 + 9 + 1 + 1  # + D-034 keybinds / pause settings / ui_kit_tests.gd, D-036 volume, D-038 team, D-039 hints, D-041 credits / menu music, D-044 levels, D-050 achievements, D-051 aim arc, D-057 animated photo
+const EXPECTED_TESTS := 242 + 6 + 4 + 26 + 4 + 1 + 1 + 3 + 1 + 7 + 2 + 9 + 1 + 1 + 6  # + D-034 keybinds / pause settings / ui_kit_tests.gd, D-036 volume, D-038 team, D-039 hints, D-041 credits / menu music, D-044 levels, D-050 achievements, D-051 aim arc, D-057 animated photo
 
 
 func _finish() -> void:
@@ -285,6 +285,7 @@ func _process(delta: float) -> bool:
 				root.get_node("EventBus").restart_requested.connect(func() -> void: _restarts += 1)
 				title.play_btn.pressed.emit()
 				_ok(title.level_panel.visible and title.level_panel.level_buttons[0].name == "Level_house", "Levels: Play opens the level picker, the house first (D-044)")
+				_ok(title.level_panel.level_buttons[1].disabled and not title.level_panel.level_buttons[0].disabled, "Levels: the playgroup is locked until Bean's House is finished (after a save reset)")
 				title.level_panel.choose("house")
 			if _flow_frames == 43:
 				var title: Node = _main._current_screen
@@ -1110,6 +1111,26 @@ func _flow_input_checks(level: Node) -> void:
 	_ok(r.end.x > vp.x - 40.0 and r.end.y > vp.y - 40.0 and r.size.x < vp.x * 0.5, "HUD: the control card sits in the bottom-right corner (D-054)", str(r))
 	var rule: Rect2 = (level.hud.find_child("RulePanel", true, false) as Control).get_global_rect()
 	_ok(level.hud.find_children("*", "GamepadBadge", true, false).is_empty() and rule.position.x < 40.0 and rule.position.y < 140.0, "HUD: no controller badge; the rule text sits top-left under the energy bar (D-054 / D-055)", str(rule))
+	# The crawl rule panel hides 10 s after the first limb press (keyboard or controller).
+	var rp: Control = level.hud.find_child("RulePanel", true, false)
+	level.hud.tick_crawl_rule(30.0)
+	_ok(rp.visible, "HUD: the crawl rule stays while no limb has been pressed")
+	level.hud.note_crawl_press()
+	level.hud.tick_crawl_rule(9.0)
+	_ok(rp.visible, "HUD: the crawl rule is still shown 9 s after the first press")
+	level.hud.tick_crawl_rule(1.5)
+	_ok(not rp.visible, "HUD: the crawl rule hides 10 s after the first press")
+	# Level lock: the playgroup needs Bean's House finished first.
+	var gsl: Node = root.get_node("GameState")
+	var stars_keep: Dictionary = gsl.level_stars.duplicate()
+	var best_keep: float = gsl.best_time_sec
+	gsl.level_stars = {}
+	gsl.best_time_sec = 0.0
+	_ok(gsl.is_level_unlocked("house") and not gsl.is_level_unlocked("playground"), "Levels: the playgroup is locked before Bean's House is finished")
+	gsl.level_stars = {"house": 1}
+	_ok(gsl.is_level_unlocked("playground"), "Levels: finishing Bean's House unlocks the playgroup")
+	gsl.level_stars = stars_keep
+	gsl.best_time_sec = best_keep
 	# Aim: a held stick aims that way, releasing it puts the aim straight ahead of Bean.
 	var to_floor: Callable = level.camera.screen_dir_to_floor
 	level.input.feed({"sticks": [Vector2.ZERO, Vector2(0.0, -1.0)], "triggers": {}, "keys": Vector2.ZERO})

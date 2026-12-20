@@ -7,6 +7,7 @@ extends Node3D
 
 const SIM_DT := 1.0 / 120.0
 const MAX_STEPS_PER_FRAME := 8
+const LIMB_ACTIONS: Array[String] = ["limb_lh", "limb_rh", "limb_lk", "limb_rk"]
 
 enum Phase { CRAWL, STAND, RUN, GOAL }
 
@@ -206,6 +207,7 @@ func _reset_run() -> void:
 	camera.target_size = float(data["camera"].get("crawl_size_m", 4.2))
 	camera.snap(Vector3(p.x, 0.0, p.y))
 	_set_room(HouseConfig.room_at(p))
+	hud.reset_crawl_rule()
 	hud.set_phase(&"crawl")
 	hud.show_caption(_caption("start", "Bean wants Mama! Crawl out of your room."), 3.2)
 
@@ -232,7 +234,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		call_mom()
 		get_viewport().set_input_as_handled()
 		return
-	if phase == Phase.RUN:
+	if phase == Phase.CRAWL:
+		for action in LIMB_ACTIONS:
+			if event.is_action_pressed(action):
+				hud.note_crawl_press()
+				break
+	elif phase == Phase.RUN:
 		if event.is_action_pressed("limb_lk"):
 			_stride_queue.append(RunSim.LEFT)
 		elif event.is_action_pressed("limb_rk"):
@@ -248,7 +255,9 @@ func _update_aim() -> void:
 ## Everything after input.poll(), split out so tests can input.feed() raw values instead.
 func _apply_input() -> void:
 	for action in input.take_presses():
-		if phase == Phase.RUN:
+		if phase == Phase.CRAWL and action in LIMB_ACTIONS:
+			hud.note_crawl_press()
+		elif phase == Phase.RUN:
 			if action == "limb_lk":
 				_stride_queue.append(RunSim.LEFT)
 			elif action == "limb_rk":
@@ -349,7 +358,11 @@ func _sim_step(dt: float) -> void:
 			avatar.set_sleepy(false)
 	match phase:
 		Phase.CRAWL:
-			var lifts: Array = [false, false, false, false] if resting else _crawl_lifts()
+			var raw_lifts: Array = _crawl_lifts()
+			if raw_lifts.has(true):
+				hud.note_crawl_press()
+			hud.tick_crawl_rule(dt)
+			var lifts: Array = [false, false, false, false] if resting else raw_lifts
 			crawl.step(dt, lifts, aim)
 			_handle_crawl_events(cost_mult)
 			if lifts.has(true):

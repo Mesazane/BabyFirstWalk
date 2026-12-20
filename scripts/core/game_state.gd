@@ -98,6 +98,17 @@ func complete_goal() -> int:
 	return current_stars()
 
 
+## True once level `id` has been finished (reached Mama) at least once.
+func is_level_finished(id: String) -> bool:
+	return int(level_stars.get(id, 0)) > 0 or best_for(id) > 0.0
+
+
+## A level with "requires" in house.json "levels" stays locked until that level is finished.
+func is_level_unlocked(id: String) -> bool:
+	var req: String = str(HouseConfig.level_info(id).get("requires", ""))
+	return req == "" or is_level_finished(req)
+
+
 ## Best time of level `id` (0 = none yet).
 func best_for(id: String) -> float:
 	return best_time_sec if id == HouseConfig.DEFAULT_LEVEL else float(level_best.get(id, 0.0))

@@ -53,11 +53,24 @@ func _build() -> void:
 
 
 func _on_open() -> void:
-	for id in _best_labels.keys():
-		var t: float = GameState.best_for(str(id))
-		(_best_labels[id] as Label).text = "Best: %.1f s" % t if t > 0.0 else "Not finished yet"
+	for i in level_buttons.size():
+		var b: Button = level_buttons[i]
+		var id: String = str(b.name).trim_prefix("Level_")
+		var info: Dictionary = HouseConfig.level_info(id)
+		var unlocked: bool = GameState.is_level_unlocked(id)
+		b.disabled = not unlocked
+		b.text = str(info.get("name", id)) if unlocked else "Locked"
+		var label: Label = _best_labels[id]
+		if not unlocked:
+			var req: String = str(info.get("requires", ""))
+			label.text = "Finish %s first" % str(HouseConfig.level_info(req).get("name", req))
+		else:
+			var t: float = GameState.best_for(id)
+			label.text = "Best: %.1f s" % t if t > 0.0 else "Not finished yet"
 
 
 func choose(id: String) -> void:
+	if not GameState.is_level_unlocked(id):
+		return
 	visible = false  # no `closed`: the title moves on to the run, not back to the Play button
 	level_chosen.emit(id)
