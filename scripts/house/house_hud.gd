@@ -16,6 +16,8 @@ const RUN_RULE := "RUN  -  hold both arms to steady yourself (slower). Keep the 
 const STAND_HELP := "Bean is pulling up to stand..."
 const HELP_COLUMNS := 2
 const RULE_TOP := 96.0  ## the rule panel's top, just under the energy panel (D-055)
+const CRAWL_RULE_SEC := 10.0  ## the crawl rule panel hides this long after the first limb press
+const CRAWL_RULE_FADE_SEC := 0.4
 
 var _energy_bar: ProgressBar
 var _energy_label: Label
@@ -23,12 +25,15 @@ var _items: Dictionary = {}
 var _room_stamp: Stamp
 var _caption: Label
 var _help: Label
+var _rule_panel: PanelContainer
 var _hint_grid: GridContainer  ## one single-entry HintBar per key hint, two columns (D-054)
 var _hint_entries: Array = []
 var _help_card: PanelContainer
 var _room_tw: Tween = null
 var _cap_tw: Tween = null
 var _phase: StringName = &"crawl"
+var _crawl_pressed: bool = false
+var _crawl_rule_t: float = 0.0
 var pause_btn: Button
 
 
@@ -105,13 +110,13 @@ func _ready() -> void:
 	_hint_grid.add_theme_constant_override("v_separation", 4)
 	_help_card.add_child(_hint_grid)
 
-	var rule_panel := _panel(root)
-	rule_panel.name = "RulePanel"
-	_anchor(rule_panel, 0.0, 0.0, 18, RULE_TOP, 290, RULE_TOP)
+	_rule_panel = _panel(root)
+	_rule_panel.name = "RulePanel"
+	_anchor(_rule_panel, 0.0, 0.0, 18, RULE_TOP, 290, RULE_TOP)
 	_help = UiKit.label("", 14, UiKit.MUTED.darkened(0.2))
 	_help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_help.custom_minimum_size.x = 240.0
-	rule_panel.add_child(_help)
+	_rule_panel.add_child(_help)
 
 	set_phase(_phase)
 	refresh_device()
@@ -193,7 +198,43 @@ func _set_help(hints: Array, rule: String) -> void:
 			_hint_grid.add_child(bar)
 	_help_card.visible = not hints.is_empty()
 	_help.text = rule
+	_update_rule_panel()
 	_fit_help_card.call_deferred()  # once the new badges have their size
+
+
+func reset_crawl_rule() -> void:
+	_crawl_pressed = false
+	_crawl_rule_t = 0.0
+	_update_rule_panel()
+
+
+## Starts the 10 s crawl-rule countdown on the player's first limb press (keyboard or controller).
+func note_crawl_press() -> void:
+	if _phase == &"crawl" and not _crawl_pressed:
+		_crawl_pressed = true
+
+
+func tick_crawl_rule(dt: float) -> void:
+	if _phase != &"crawl" or not _crawl_pressed or _crawl_rule_t >= CRAWL_RULE_SEC:
+		return
+	_crawl_rule_t = minf(CRAWL_RULE_SEC, _crawl_rule_t + dt)
+	_update_rule_panel()
+
+
+func _update_rule_panel() -> void:
+	if _rule_panel == null:
+		return
+	if _phase == &"crawl":
+		if _crawl_rule_t >= CRAWL_RULE_SEC:
+			_rule_panel.visible = false
+			_rule_panel.modulate.a = 0.0
+		else:
+			_rule_panel.visible = true
+			var rem: float = CRAWL_RULE_SEC - _crawl_rule_t
+			_rule_panel.modulate.a = clampf(rem / CRAWL_RULE_FADE_SEC, 0.0, 1.0) if (_crawl_pressed and rem < CRAWL_RULE_FADE_SEC) else 1.0
+	else:
+		_rule_panel.visible = not _help.text.is_empty()
+		_rule_panel.modulate.a = 1.0
 
 
 ## Sizes the control card to its hints and pins its bottom-right corner (D-056): crawl has five hints,

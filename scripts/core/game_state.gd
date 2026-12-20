@@ -98,6 +98,17 @@ func complete_goal() -> int:
 	return current_stars()
 
 
+## True once level `id` has been finished (reached Mama) at least once.
+func is_level_finished(id: String) -> bool:
+	return int(level_stars.get(id, 0)) > 0 or best_for(id) > 0.0
+
+
+## A level with "requires" in house.json "levels" stays locked until that level is finished.
+func is_level_unlocked(id: String) -> bool:
+	var req: String = str(HouseConfig.level_info(id).get("requires", ""))
+	return req == "" or is_level_finished(req)
+
+
 ## Best time of level `id` (0 = none yet).
 func best_for(id: String) -> float:
 	return best_time_sec if id == HouseConfig.DEFAULT_LEVEL else float(level_best.get(id, 0.0))
@@ -114,22 +125,28 @@ func current_stars() -> int:
 	return compute_stars(falls, bonks, elapsed_time_sec, HouseConfig.section("scoring"), treasures)
 
 
-## Pure star formula: reaching Mama = 1 star, +1 for few mishaps (falls + bonks), +1 for a quick time.
-## Each golden treasure found extends the time limit (exploring is not punished, D-030) and the
-## mishap allowance by the "golden_*" values.
+## Pure star formula: reaching Mama = 1 star; "three_star" / "two_star" tiers in the level's "scoring"
+## each need mishaps (falls + bonks) <= max_mishaps, golden items >= min_treasures and, when the tier
+## has max_time_sec, a time below it. The best tier met wins.
 static func compute_stars(falls_count: int, bonks_count: int, time_sec: float, scoring_cfg: Dictionary, treasures_found: int = 0) -> int:
-	var stars: int = 1
-	var max_mishaps: int = int(scoring_cfg.get("max_mishaps", 3)) + treasures_found * int(scoring_cfg.get("golden_mishap_bonus", 0))
-	if falls_count + bonks_count <= max_mishaps:
-		stars += 1
-	if time_sec <= time_limit(scoring_cfg, treasures_found):
-		stars += 1
-	return stars
+	var mishaps: int = falls_count + bonks_count
+	if _tier_met(scoring_cfg.get("three_star", {}) as Dictionary, mishaps, time_sec, treasures_found):
+		return 3
+	if _tier_met(scoring_cfg.get("two_star", {}) as Dictionary, mishaps, time_sec, treasures_found):
+		return 2
+	return 1
 
 
-## Seconds allowed for the time star with `treasures_found` golden items.
-static func time_limit(scoring_cfg: Dictionary, treasures_found: int) -> float:
-	return float(scoring_cfg.get("max_time_sec", 120.0)) + treasures_found * float(scoring_cfg.get("golden_time_bonus_sec", 0.0))
+static func _tier_met(tier: Dictionary, mishaps: int, time_sec: float, treasures_found: int) -> bool:
+	if tier.is_empty():
+		return false
+	if mishaps > int(tier.get("max_mishaps", 0)):
+		return false
+	if treasures_found < int(tier.get("min_treasures", 0)):
+		return false
+	if tier.has("max_time_sec") and time_sec >= float(tier["max_time_sec"]):
+		return false
+	return true
 
 
 ## Runs faster than this are not real (old test runs wrote ~0.27 s into the save, D-030).
