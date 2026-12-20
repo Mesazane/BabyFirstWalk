@@ -39,7 +39,7 @@ func _initialize() -> void:
 
 ## Every _ok() of a full run. A script error inside a test aborts the rest of that block without a
 ## FAIL line, so the harness checks the count too. Update it when tests are added or removed.
-const EXPECTED_TESTS := 242 + 6 + 4 + 26 + 4 + 1 + 1 + 3 + 1 + 7 + 2 + 9  # + D-034 keybinds / pause settings / ui_kit_tests.gd, D-036 volume, D-038 team, D-039 hints, D-041 credits / menu music, D-044 levels, D-050 achievements
+const EXPECTED_TESTS := 242 + 6 + 4 + 26 + 4 + 1 + 1 + 3 + 1 + 7 + 2 + 9 + 1  # + D-034 keybinds / pause settings / ui_kit_tests.gd, D-036 volume, D-038 team, D-039 hints, D-041 credits / menu music, D-044 levels, D-050 achievements, D-051 aim arc
 
 
 func _finish() -> void:
@@ -98,6 +98,7 @@ func _process(delta: float) -> bool:
 			_flow_input_checks(level)
 			_flow_phase2_checks(level)
 			_flow_achievement_checks_early(level)
+			_flow_aim_arc_check(level)
 			# Jump to the hallway's last third: the baby must stand up and then run.
 			level.crawl.reset_pose(Vector2(3.7, 0.8), PI)
 			_flow_stage = 2
@@ -1548,6 +1549,21 @@ func _test_achievement_data_and_icons() -> void:
 		if p.distance_to(Vector2(9.0, -4.0)) < 17.0 - 0.01:
 			inside_inner = true
 	_ok(not inside_inner, "Icons: the crescent never covers the bitten-out disc")
+
+
+## D-051: the crawl half circle turns to face the aim (here: straight to Bean's right, then left).
+func _flow_aim_arc_check(level: Node) -> void:
+	var g: Node = level.gizmo
+	var c: CrawlSim = level.crawl
+	var centre: Vector2 = (c.pos + c.chest_point()) * 0.5
+	var right := Vector2(-c.forward().y, c.forward().x)
+	g.arc_angle = NAN
+	g.draw_crawl(c, centre + right * 1.5)
+	var ok1: bool = absf(angle_difference(g.arc_angle, right.angle())) < 0.01
+	for i in range(120):
+		g.draw_crawl(c, centre - right * 1.5)
+	var ok2: bool = absf(angle_difference(g.arc_angle, (-right).angle())) < 0.05
+	_ok(ok1 and ok2, "Aim arc: the half circle under crawling Bean faces the aim and follows it (D-051)", "%.2f %.2f" % [g.arc_angle, (-right).angle()])
 
 
 ## D-052: the playgroup badges, Oh Shiny! for any level, Superstar Baby! for 3 stars everywhere and

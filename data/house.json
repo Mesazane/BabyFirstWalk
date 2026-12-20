@@ -178,6 +178,7 @@
     "pose_smooth": 16.0,
     "shadow_radius_m": 0.3
   },
+  "aim_arc": {"_note": "D-051 crawl direction marker: a half circle on the floor around Bean, centred on the way the next limb will reach (the mouse / stick / arrow aim), with an arrowhead in the middle (no end arrows: D-053). The ends keep end_alpha of the middle's strength; an ink outline (outline_m wide) keeps it readable on light floors. follow_rate = how fast it turns to a new aim (per second).", "radius_m": 0.4, "width_m": 0.045, "span_deg": 180, "color": "#FFFFFF", "alpha": 0.85, "end_alpha": 0.8, "outline_color": "#4A3428", "outline_alpha": 0.45, "outline_m": 0.012, "arrow_m": 0.09, "follow_rate": 14.0},
   "floor": {
     "_note": "D-027 floor height map rasterised from the room geometry. Surfaces up to step_max_m (rugs, mats) are floor that Bean, Mama and items stand on; anything higher (up to max_h_m) that no collider covers becomes an extra collider.",
     "cell_m": 0.04,
